@@ -1766,7 +1766,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!tocSignalActive()) return;
       tocPanel.style.setProperty("--toc-grain-x", tocRandom(-4, 4) + "px");
       tocPanel.style.setProperty("--toc-grain-y", tocRandom(-4, 4) + "px");
-      tocGrainTimer = setTimeout(grain, tocRandom(105, 290));
+      tocGrainTimer = setTimeout(grain, tocRandom(220, 480));
     }
     function burst() {
       if (!tocSignalActive()) return;
@@ -1778,12 +1778,12 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       tocBurstEnd = setTimeout(function () {
         clearTocBurst();
-        var pause = Math.random() < .27 ? tocRandom(115, 460) : tocRandom(680, 3400);
+        var pause = tocRandom(2200, 5400);
         tocBurstTimer = setTimeout(burst, pause);
       }, duration);
     }
     grain();
-    tocBurstTimer = setTimeout(burst, tocRandom(480, 1600));
+    tocBurstTimer = setTimeout(burst, tocRandom(1100, 2400));
   }
   document.addEventListener("visibilitychange", startTocSignal);
   tocReducedMotion.addEventListener("change", startTocSignal);
