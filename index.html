@@ -593,9 +593,9 @@ body.is-grid .grid-view.is-zooming {
 .toc-tag::after { right: 3px; bottom: 3px; border-right: 1px solid #a6508d; border-bottom: 1px solid #a6508d; }
 .toc-tag:active { box-shadow: -1px -1px 0 #5cecff, 2px 1px 0 #e15fa9, 0 0 15px #42d9ee8c; }
 .toc-tag.is-projecting {
-  border-color: #91faff #e883ff #b9ffff #4deeff;
-  box-shadow: inset 0 0 0 1px #c5ffff, 0 0 0 1px #27dcff,
-    0 0 10px 2px #14def9b0, 2px 1px 15px #e958e968;
+  border-color: #d3ffff #ffd0ff #c6ffff #c2fcff;
+  box-shadow: inset 0 0 0 1px #c5ffff, 0 0 0 1px #4cecff,
+    0 0 8px 2px #0fe7fdda, 2px 1px 17px 3px #cb57f084;
 }
 
 .toc-light {
@@ -605,6 +605,14 @@ body.is-grid .grid-view.is-zooming {
 .toc-light[hidden] { display: none; }
 .toc-light:not([hidden]) { animation: toc-lamp-on .38s ease-out both; }
 .toc-beam-bands { animation: toc-beam-signal 2.8s steps(1, end) infinite; }
+.toc-corner-halo { opacity: .84; }
+.toc-beam-sweep { animation: toc-beam-sweep 2.8s ease-in-out infinite; }
+@keyframes toc-beam-sweep {
+  0%, 22% { opacity: 0; transform: translateY(0); }
+  31% { opacity: .88; }
+  58% { opacity: .82; }
+  72%, 100% { opacity: 0; transform: translateY(var(--toc-sweep-distance, 40px)); }
+}
 @keyframes toc-beam-signal {
   0%, 35%, 53%, 100% { opacity: .68; }
   40% { opacity: .45; }
@@ -619,6 +627,7 @@ body.is-grid .grid-view.is-zooming {
 }
 @media (prefers-reduced-motion: reduce) {
   .toc-light:not([hidden]), .toc-beam-bands { animation: none; }
+  .toc-beam-sweep { display: none; }
 }
 
 /* 光を投影したように、文字の手前にも薄い走査線を重ねる。 */
@@ -1164,9 +1173,17 @@ body.is-grid .grid-view .box-inner {
     <defs>
       <linearGradient id="tocBeamTint">
         <stop stop-color="#13e7ff" stop-opacity=".44"/>
-        <stop offset=".30" stop-color="#29c8ff" stop-opacity=".24"/>
-        <stop offset=".68" stop-color="#537dff" stop-opacity=".19"/>
-        <stop offset="1" stop-color="#df56ff" stop-opacity=".37"/>
+        <stop offset=".26" stop-color="#29c8ff" stop-opacity=".32"/>
+        <stop offset=".56" stop-color="#657bff" stop-opacity=".26"/>
+        <stop offset=".81" stop-color="#aa64ff" stop-opacity=".33"/>
+        <stop offset="1" stop-color="#ed62ff" stop-opacity=".43"/>
+      </linearGradient>
+      <clipPath id="tocBeamAperture"><path id="tocBeamClip"/></clipPath>
+      <linearGradient id="tocSweepTint" x2="0" y2="1">
+        <stop stop-color="#62ffff" stop-opacity="0"/>
+        <stop offset=".48" stop-color="#b6ffff" stop-opacity=".58"/>
+        <stop offset=".61" stop-color="#ffd6ff" stop-opacity=".72"/>
+        <stop offset="1" stop-color="#f989ff" stop-opacity="0"/>
       </linearGradient>
       <radialGradient id="tocLampHalo">
         <stop stop-color="#d6ffff" stop-opacity=".96"/>
@@ -1180,8 +1197,18 @@ body.is-grid .grid-view .box-inner {
       <path id="tocBeamBands" stroke="#c5ffff" stroke-opacity=".83"/>
       <path id="tocBeamBandEcho" stroke="#8b66ec" stroke-opacity=".7" stroke-dasharray="18 4 6 6"/>
     </g>
-    <path id="tocBeamRays" fill="none" stroke="#a9f8ff" stroke-opacity=".78" stroke-width="1"/>
-    <ellipse id="tocLamp" ry="11" fill="url(#tocLampHalo)"/>
+    <g clip-path="url(#tocBeamAperture)">
+      <rect id="tocSweep" class="toc-beam-sweep" x="0" width="100%" height="11" fill="url(#tocSweepTint)"/>
+    </g>
+    <path id="tocCornerChroma" fill="none" stroke="#e584ff" stroke-opacity=".86" stroke-width="1" stroke-dasharray="14 4 3 4" transform="translate(1.6 .8)"/>
+    <path id="tocBeamRays" fill="none" stroke="#28dbfb" stroke-opacity=".82" stroke-width="3.1" stroke-linejoin="round"/>
+    <path id="tocCornerCore" fill="none" stroke="#dbffff" stroke-opacity=".96" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="tocLamp" aria-hidden="true">
+      <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#edffff"/></g>
+      <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#ffe8ff"/></g>
+      <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#edffff"/></g>
+      <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#ffe8ff"/></g>
+    </g>
     <path id="tocBeamRim" fill="none" stroke="#a8ffff" stroke-opacity=".90" stroke-width="2" stroke-linecap="round"/>
   </svg>
 
@@ -1563,25 +1590,43 @@ document.addEventListener("DOMContentLoaded", function () {
   var tocBeamRays = document.getElementById("tocBeamRays");
   var tocBeamRim = document.getElementById("tocBeamRim");
   var tocLamp = document.getElementById("tocLamp");
+  var tocCornerCore = document.getElementById("tocCornerCore");
+  var tocCornerChroma = document.getElementById("tocCornerChroma");
+  var tocBeamClip = document.getElementById("tocBeamClip");
+  var tocSweep = document.getElementById("tocSweep");
 
   function updateContentsProjection() {
     if (!tocPanel.open) return;
     var button = tocTag.getBoundingClientRect();
-    var x = button.left + button.width / 2;
-    var y = button.bottom - 2;
+    var y = button.bottom - 1.5;
     tocPanel.style.setProperty("--toc-light-clearance", Math.ceil(y + 38) + "px");
     var panel = tocPanel.getBoundingClientRect();
     var left = panel.left + 9;
-    var right = panel.left + panel.width * .83;
+    var right = panel.right - 10;
     var top = panel.top + 1;
-    var midpoint = (left + right) / 2;
-    var sourceLeft = button.left + 7;
-    var sourceRight = button.right - 9;
-    tocBeamSurface.setAttribute("d", "M " + sourceLeft + " " + y + " L " + left + " " + top + " H " + right + " L " + sourceRight + " " + y + " Z");
-    tocBeamEcho.setAttribute("d", "M " + (sourceRight + 1) + " " + y + " L " + (right + 3) + " " + (top - 2) + " H " + (left + 9));
-    tocBeamRays.setAttribute("d", "M " + (sourceLeft + 4) + " " + y + " L " + (left + (midpoint - left) * .33) + " " + top +
-      " M " + x + " " + y + " L " + midpoint + " " + top +
-      " M " + (sourceRight - 6) + " " + y + " L " + ((midpoint + right) / 2) + " " + top);
+    var sourceLeft = button.left + 4;
+    var sourceRight = button.right - 4;
+    var corners = [
+      [button.left + 2, button.top + 2], [button.right - 4, button.top + 3],
+      [sourceLeft, y], [sourceRight, y]
+    ];
+    var span = right - left;
+    // 上の2本は外へ逃がし、目次の文字に重ならないようにする。
+    var rays = "M " + corners[0].join(" ") + " L " + (button.left - 8) + " " + (button.top + 13) +
+      " L " + (button.left - 8) + " " + (y + 2) + " L " + left + " " + top +
+      " M " + corners[1].join(" ") + " L " + (button.right + 11) + " " + (button.top + 13) +
+      " L " + (button.right + 11) + " " + (y - 10) + " L " + right + " " + top +
+      " M " + corners[2].join(" ") + " L " + (left + span * .24) + " " + top +
+      " M " + corners[3].join(" ") + " L " + (left + span * .63) + " " + top;
+    var cone = "M " + sourceLeft + " " + y + " L " + left + " " + top + " H " + right + " L " + sourceRight + " " + y + " Z";
+    tocBeamSurface.setAttribute("d", cone);
+    tocBeamClip.setAttribute("d", cone);
+    tocBeamEcho.setAttribute("d", "M " + (sourceRight + 3) + " " + y + " L " + (right + 3) + " " + (top - 2) + " H " + (left + 9));
+    tocBeamRays.setAttribute("d", rays);
+    tocCornerCore.setAttribute("d", rays);
+    tocCornerChroma.setAttribute("d", rays);
+    tocSweep.setAttribute("y", y - 9);
+    tocSweep.style.setProperty("--toc-sweep-distance", Math.max(0, top - y + 10) + "px");
     var cyan = [], violet = [];
     for (var row = y + 5, i = 0; row < top - 2; row += 6, i++) {
       var t = (row - y) / (top - y);
@@ -1592,9 +1637,9 @@ document.addEventListener("DOMContentLoaded", function () {
     tocBeamBands.setAttribute("d", cyan.join(" "));
     tocBeamBandEcho.setAttribute("d", violet.join(" "));
     tocBeamRim.setAttribute("d", "M " + left + " " + (top - 1) + " H " + right + " M " + sourceLeft + " " + y + " H " + sourceRight);
-    tocLamp.setAttribute("cx", x);
-    tocLamp.setAttribute("cy", y);
-    tocLamp.setAttribute("rx", button.width * .66);
+    corners.forEach(function (point, i) {
+      tocLamp.children[i].setAttribute("transform", "translate(" + point.join(" ") + ")");
+    });
     tocTag.classList.add("is-projecting");
     tocLight.removeAttribute("hidden");
   }
