@@ -649,7 +649,7 @@ body.is-grid .grid-view.is-zooming {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
   clip-path: var(--toc-beam-window, inset(100%)); pointer-events: none;
 }
-.toc-light-inside .toc-field-ray { opacity: .35; }
+.toc-light-inside .toc-field-ray { opacity: .13; }
 .toc-panel::backdrop { background: rgba(8, 17, 35, .24); }
 .toc-panel[open] { animation: projection-in .36s .055s ease-out both; }
 @keyframes projection-in {
@@ -1191,6 +1191,10 @@ body.is-grid .grid-view .box-inner {
         <stop offset="1" stop-color="#ed62ff" stop-opacity=".43"/>
       </linearGradient>
       <clipPath id="tocBeamAperture"><path id="tocBeamClip"/></clipPath>
+      <mask id="tocLineAttenuation" x="0" y="0" width="100%" height="100%" maskUnits="userSpaceOnUse">
+        <rect width="100%" height="100%" fill="white"/>
+        <rect id="tocLineAttenuationArea" rx="12" fill="black" fill-opacity=".52"/>
+      </mask>
       <linearGradient id="tocSweepTint" x2="0" y2="1">
         <stop stop-color="#62ffff" stop-opacity="0"/>
         <stop offset=".48" stop-color="#b6ffff" stop-opacity=".58"/>
@@ -1212,9 +1216,11 @@ body.is-grid .grid-view .box-inner {
     <g clip-path="url(#tocBeamAperture)">
       <rect id="tocSweep" class="toc-beam-sweep" x="0" width="100%" height="11" fill="url(#tocSweepTint)"/>
     </g>
-    <path id="tocCornerChroma" fill="none" stroke="#e584ff" stroke-opacity=".86" stroke-width="1" stroke-dasharray="14 4 3 4" transform="translate(1.6 .8)"/>
-    <path id="tocBeamRays" fill="none" stroke="#28dbfb" stroke-opacity=".82" stroke-width="3.1" stroke-linejoin="round"/>
-    <path id="tocCornerCore" fill="none" stroke="#dbffff" stroke-opacity=".96" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    <g mask="url(#tocLineAttenuation)">
+      <path id="tocCornerChroma" fill="none" stroke="#e584ff" stroke-opacity=".86" stroke-width="1" stroke-dasharray="14 4 3 4" transform="translate(1.6 .8)"/>
+      <path id="tocBeamRays" fill="none" stroke="#28dbfb" stroke-opacity=".82" stroke-width="3.1" stroke-linejoin="round"/>
+      <path id="tocCornerCore" fill="none" stroke="#dbffff" stroke-opacity=".96" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
     <g id="tocLamp" aria-hidden="true">
       <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#edffff"/></g>
       <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#ffe8ff"/></g>
@@ -1606,6 +1612,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var tocCornerChroma = document.getElementById("tocCornerChroma");
   var tocBeamClip = document.getElementById("tocBeamClip");
   var tocSweep = document.getElementById("tocSweep");
+  var tocLineAttenuationArea = document.getElementById("tocLineAttenuationArea");
 
   function positionContentsPanel(button) {
     // ボタンの下半分に投影面を重ねる。上端はボタンの中心付近。
@@ -1618,6 +1625,10 @@ document.addEventListener("DOMContentLoaded", function () {
     var button = tocTag.getBoundingClientRect();
     positionContentsPanel(button);
     var panel = tocPanel.getBoundingClientRect();
+    tocLineAttenuationArea.setAttribute("x", panel.left);
+    tocLineAttenuationArea.setAttribute("y", panel.top);
+    tocLineAttenuationArea.setAttribute("width", panel.width);
+    tocLineAttenuationArea.setAttribute("height", panel.height);
     var left = panel.left + 6, right = panel.right - 6;
     var top = panel.top + 6, bottom = panel.bottom - 6;
     var corners = [
