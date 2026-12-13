@@ -594,6 +594,16 @@ body.is-grid .grid-view.is-zooming {
 .toc-tag::after { right: 3px; bottom: 3px; border-right: 1px solid #a6508d; border-bottom: 1px solid #a6508d; }
 .toc-tag:active { box-shadow: -1px -1px 0 #5cecff, 2px 1px 0 #e15fa9, 0 0 15px #42d9ee8c; }
 
+/* 光を投影したように、文字の手前にも薄い走査線を重ねる。 */
+.toc-tag-ink {
+  position: relative; display: inline-block;
+  filter: blur(.28px);
+  text-shadow: -.55px 0 .65px #00aabf89, .55px 0 .65px #d4519e80, 0 0 1.2px #6bcee070;
+}
+.toc-tag-ink::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, #d4ffff65 0 1px, transparent 1px 3px);
+}
 .toc-panel {
   width: min(680px, calc(100vw - 28px)); max-width: none;
   max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
@@ -631,6 +641,14 @@ body.is-grid .grid-view.is-zooming {
 }
 .toc-shell::before { z-index: 1; }
 .toc-content, .toc-signal { position: relative; z-index: 2; }
+.toc-content, .toc-signal { filter: blur(.26px); }
+.toc-optical-film {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(5, 21, 42, .14) 0 1px, transparent 1px 4px),
+    linear-gradient(110deg, rgba(89, 239, 255, .035), transparent 48%, rgba(250, 97, 201, .055));
+}
+.toc-content { color: #d9eef4; text-shadow: 0 0 1.2px #9aeaf67a; }
+
 .toc-close { z-index: 3; }
 @media (prefers-reduced-motion: reduce) {
   .toc-panel[open] .toc-shell::after { animation: none; }
@@ -684,7 +702,7 @@ body.is-grid .grid-view.is-zooming {
 .toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button, .toc-items) {
   animation: signal-text-slip 2.8s steps(1, end) infinite;
 }
-.toc-items { text-shadow: -.4px 0 #59eaff68, .4px 0 #fc63c06b; }
+.toc-items { text-shadow: -.6px 0 .75px #59eaff88, .6px 0 .75px #fc63c075, 0 0 1.3px #a4effb61; }
 @keyframes signal-interference {
   0%, 20% { opacity: 0; transform: translateY(-40%); }
   30% { opacity: .48; transform: translateY(-25%); }
@@ -713,7 +731,7 @@ body.is-grid .grid-view.is-zooming {
   width: 44px; height: 44px; border: 1px solid #7be0ed8a; border-radius: 6px;
   background: #3ccce71a; color: #e4fbff; font: 1.45rem / 1 sans-serif; cursor: pointer;
 }
-.toc-content > h2 { margin: 0 52px 4px 0; font-size: 1.5rem; letter-spacing: .13em; text-shadow: -1px 0 #73ffeeaa, 1px 0 #ff64b896; }
+.toc-content > h2 { margin: 0 52px 4px 0; font-size: 1.5rem; letter-spacing: .13em; text-shadow: -1px 0 1px #73ffee9e, 1px 0 1px #ff64b881, 0 0 2.6px #8bebf58c; }
 .toc-hint { margin: 0 0 14px; color: #bde0e9; font-size: .82rem; }
 .toc-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
 .toc-group { min-width: 0; }
@@ -736,7 +754,7 @@ body.is-grid .grid-view.is-zooming {
   border: 0;
   border-bottom: 1px solid #b0eefa38;
   background: transparent;
-  color: #f0fbff;
+  color: #dceef3;
   font: inherit;
   font-size: .84rem;
   text-align: left;
@@ -1104,7 +1122,7 @@ body.is-grid .grid-view .box-inner {
   <!-- 整列モード：BOXがスマホ6件・PC8件のページに分かれ、本のようにめくれる -->
   <div id="gridView" class="grid-view">
     <div id="pageStack" class="page-stack"></div>
-    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel">目次</button>
+    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel"><span class="toc-tag-ink">目次</span></button>
     <button id="pagePrev" class="page-arrow prev" type="button" aria-label="前のページ">&#8249;</button>
     <button id="pageNext" class="page-arrow next" type="button" aria-label="次のページ">&#8250;</button>
     <span id="pageIndicator" class="page-num">P1</span>
@@ -1115,6 +1133,7 @@ body.is-grid .grid-view .box-inner {
         <span class="toc-signal" aria-hidden="true">SIGNAL // DIRECTORY</span>
         <button id="tocClose" class="toc-close" type="button" aria-label="目次を閉じる" autofocus>×</button>
         <div id="tocBody"></div>
+        <div class="toc-optical-film" aria-hidden="true"></div>
       </div>
     </dialog>
   </div>
