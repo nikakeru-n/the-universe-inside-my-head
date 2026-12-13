@@ -605,6 +605,16 @@ body.is-grid .grid-view.is-zooming {
 .toc-light[hidden] { display: none; }
 .toc-light:not([hidden]) { animation: toc-lamp-on .38s ease-out both; }
 .toc-beam-bands { animation: toc-beam-signal 2.8s steps(1, end) infinite; }
+.toc-light:not([hidden]) .toc-ray-slip,
+.toc-panel[open] .toc-ray-slip { animation: toc-ray-slip 2.8s steps(1, end) infinite; }
+@keyframes toc-ray-slip {
+  0%, 35%, 58%, 100% { transform: none; }
+  39% { transform: translate(-1.8px, .65px); }
+  43% { transform: translate(2.2px, -.85px); }
+  47% { transform: translate(-1.2px, -.35px); }
+  51% { transform: translate(.8px, .45px); }
+  54% { transform: none; }
+}
 .toc-corner-halo { opacity: .84; }
 .toc-beam-sweep { animation: toc-beam-sweep 2.8s ease-in-out infinite; }
 @keyframes toc-beam-sweep {
@@ -626,7 +636,9 @@ body.is-grid .grid-view.is-zooming {
   100% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .toc-light:not([hidden]), .toc-beam-bands { animation: none; }
+  .toc-light:not([hidden]), .toc-beam-bands,
+  .toc-light:not([hidden]) .toc-ray-slip,
+  .toc-panel[open] .toc-ray-slip { animation: none; }
   .toc-beam-sweep { display: none; }
 }
 
@@ -1164,8 +1176,10 @@ body.is-grid .grid-view .box-inner {
     <span id="pageIndicator" class="page-num">P1</span>
     <dialog id="tocPanel" class="toc-panel" aria-labelledby="tocTitle">
       <svg class="toc-light-inside" aria-hidden="true" focusable="false">
-        <use href="#tocCornerChroma" class="toc-field-ray"/>
-        <use href="#tocCornerCore" class="toc-field-ray"/>
+        <g class="toc-ray-slip">
+          <use href="#tocCornerChroma" class="toc-field-ray"/>
+          <use href="#tocCornerCore" class="toc-field-ray"/>
+        </g>
         <g clip-path="url(#tocBeamAperture)" opacity=".42"><use href="#tocSweep"/></g>
         <use href="#tocBeamRim"/>
       </svg>
@@ -1217,9 +1231,11 @@ body.is-grid .grid-view .box-inner {
       <rect id="tocSweep" class="toc-beam-sweep" x="0" width="100%" height="11" fill="url(#tocSweepTint)"/>
     </g>
     <g mask="url(#tocLineAttenuation)">
-      <path id="tocCornerChroma" fill="none" stroke="#e584ff" stroke-opacity=".86" stroke-width="1" stroke-dasharray="14 4 3 4" transform="translate(1.6 .8)"/>
-      <path id="tocBeamRays" fill="none" stroke="#28dbfb" stroke-opacity=".82" stroke-width="3.1" stroke-linejoin="round"/>
-      <path id="tocCornerCore" fill="none" stroke="#dbffff" stroke-opacity=".96" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      <g class="toc-ray-slip">
+        <path id="tocCornerChroma" fill="none" stroke="#e584ff" stroke-opacity=".86" stroke-width="1" stroke-dasharray="14 4 3 4" transform="translate(1.6 .8)"/>
+        <path id="tocBeamRays" fill="none" stroke="#28dbfb" stroke-opacity=".82" stroke-width="3.1" stroke-linejoin="round"/>
+        <path id="tocCornerCore" fill="none" stroke="#dbffff" stroke-opacity=".96" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
     </g>
     <g id="tocLamp" aria-hidden="true">
       <g><circle class="toc-corner-halo" r="10" fill="url(#tocLampHalo)"/><circle r="2.15" fill="#edffff"/></g>
