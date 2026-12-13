@@ -576,13 +576,12 @@ body.is-grid .grid-view.is-zooming {
   border-top-color: #33b6cb;
   border-right-color: #8368adbd;
   border-radius: 3px 11px 3px 8px;
-  background-color: #e7faff37;
+  background-color: #e7faffdb;
   background-image: repeating-linear-gradient(0deg, #20a7c010 0 1px, transparent 1px 4px),
     linear-gradient(128deg, #76f5ff64, #e5fdff24 51%, #ff72cb40);
-  color: #0d4054;
-  text-shadow: 1px 0 #ee63c365, -1px 0 #00c6e468;
+  color: #102b3c;
   box-shadow: -1px -1px 0 #5cecffb2, 1px 2px 0 #d66eb285, 0 0 12px #4bd4e456;
-  font: 700 .85rem / 1 ui-monospace, monospace;
+  font: 700 .9375rem / 1 ui-monospace, monospace;
   letter-spacing: .13em;
   cursor: pointer;
   touch-action: pan-y;
@@ -595,15 +594,6 @@ body.is-grid .grid-view.is-zooming {
 .toc-tag:active { box-shadow: -1px -1px 0 #5cecff, 2px 1px 0 #e15fa9, 0 0 15px #42d9ee8c; }
 
 /* 光を投影したように、文字の手前にも薄い走査線を重ねる。 */
-.toc-tag-ink {
-  position: relative; display: inline-block;
-  filter: blur(.28px);
-  text-shadow: -.55px 0 .65px #00aabf89, .55px 0 .65px #d4519e80, 0 0 1.2px #6bcee070;
-}
-.toc-tag-ink::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg, #d4ffff65 0 1px, transparent 1px 3px);
-}
 .toc-panel {
   width: min(680px, calc(100vw - 28px)); max-width: none;
   max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
@@ -766,7 +756,7 @@ body.is-grid .grid-view.is-zooming {
 .toc-panel button:focus-visible { outline: 2px solid #aaf1ff; outline-offset: -2px; }
 @media (hover: hover) {
   .toc-panel button:hover { background: #55e4ff2a; }
-  .toc-tag:hover { background-color: #b0f1fa5e; }
+  .toc-tag:hover { background-color: #d4faffed; }
 }
 @media (min-width: 768px) { .toc-groups { gap: 24px 40px; } }
 body.is-grid .grid-view .box-inner.toc-target { outline: 2px solid #222; outline-offset: -4px; }
@@ -1122,7 +1112,7 @@ body.is-grid .grid-view .box-inner {
   <!-- 整列モード：BOXがスマホ6件・PC8件のページに分かれ、本のようにめくれる -->
   <div id="gridView" class="grid-view">
     <div id="pageStack" class="page-stack"></div>
-    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel"><span class="toc-tag-ink">目次</span></button>
+    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel">目次</button>
     <button id="pagePrev" class="page-arrow prev" type="button" aria-label="前のページ">&#8249;</button>
     <button id="pageNext" class="page-arrow next" type="button" aria-label="次のページ">&#8250;</button>
     <span id="pageIndicator" class="page-num">P1</span>
