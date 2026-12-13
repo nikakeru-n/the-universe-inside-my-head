@@ -587,11 +587,11 @@ body.is-grid .grid-view.is-zooming {
   width: min(680px, calc(100vw - 28px)); max-width: none;
   max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
   margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
-  background-color: rgba(8, 13, 27, .79);
+  background-color: rgba(7, 18, 32, .72);
   background-image: repeating-linear-gradient(0deg, #00000029 0 1px, transparent 1px 4px),
-    linear-gradient(122deg, #2fe4ec22, transparent 45%, #d9299d20);
+    linear-gradient(121deg, #15daef42 0%, transparent 42%, #5675ff24 63%, #f436a037 100%);
   color: #f0fbff; color-scheme: dark; border: 1px solid #7be0ed; border-radius: 12px;
-  box-shadow: -2px -1px 0 #4effe881, 2px 2px 0 #ff60bf88, 0 24px 68px #08122080, inset 0 0 22px #59e3ff29;
+  box-shadow: -2px -1px 0 #4effe881, 2px 2px 0 #ff60bfa3, 0 0 20px #44d9f353, 0 24px 68px #08122080, inset 0 0 22px #59e3ff29;
   -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
 }
 .toc-panel::backdrop { background: rgba(8, 17, 35, .24); }
@@ -640,13 +640,58 @@ body.is-grid .grid-view.is-zooming {
   font: 600 .66rem / 1.25 ui-monospace, monospace; letter-spacing: .12em;
 }
 .toc-content > h2, .toc-group-button { position: relative; }
-.toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button) {
-  animation: signal-shift .34s .31s steps(1, end) 1 both;
+.toc-projection-frame {
+  position: absolute; inset: 4px; z-index: 1; pointer-events: none;
+  border: 1px solid #7ff6ff62; border-right-color: #da93fc74; border-bottom-color: #ff79c99c;
+  border-radius: 8px; box-shadow: -1px -1px 0 #6af5ff3a, 1px 1px 0 #ff69ce4d;
 }
-@keyframes signal-shift {
-  0%, 54%, 100% { transform: none; }
-  17% { transform: translateX(1px); }
-  32% { transform: translateX(-1px); }
+.toc-projection-frame::before, .toc-projection-frame::after {
+  content: ""; position: absolute; width: 33px; height: 15px;
+}
+.toc-projection-frame::before { left: 0; top: 0; border-top: 2px solid #a7ffff; border-left: 2px solid #a7ffff; }
+.toc-projection-frame::after { right: 0; bottom: 0; border-right: 2px solid #ff9bd6; border-bottom: 2px solid #ff9bd6; }
+.toc-panel[open] .toc-projection-frame { animation: signal-frame-slip 2.8s steps(1, end) infinite; }
+@keyframes signal-frame-slip {
+  0%, 35%, 58%, 100% { opacity: .85; transform: none; }
+  40% { opacity: .65; transform: translate(-2px, 1px); }
+  43% { opacity: 1; transform: translate(2px, -1px); }
+  47% { opacity: .78; transform: translateX(-2px); }
+  50% { opacity: .94; transform: translateX(1px); }
+  54% { opacity: .85; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-panel[open] .toc-projection-frame { animation: none; }
+}
+
+.toc-interference {
+  position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none;
+  background: linear-gradient(transparent 46%,
+    #35ebff00 47%, #35ebff38 48%, #82f8ff8c 48.7%, #36d3e81c 49.2%,
+    transparent 49.7%, #ed4acab3 50.2%, #ed4aca20 51%, #20e7ff42 52%, transparent 53%);
+}
+.toc-panel[open] .toc-interference { animation: signal-interference 2.8s linear infinite; }
+.toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button, .toc-items) {
+  animation: signal-text-slip 2.8s steps(1, end) infinite;
+}
+.toc-items { text-shadow: -.4px 0 #59eaff68, .4px 0 #fc63c06b; }
+@keyframes signal-interference {
+  0%, 20% { opacity: 0; transform: translateY(-40%); }
+  30% { opacity: .48; transform: translateY(-25%); }
+  42% { opacity: .90; transform: translate(2px, -6%); }
+  54% { opacity: .70; transform: translate(-2px, 16%); }
+  65%, 100% { opacity: 0; transform: translateY(41%); }
+}
+@keyframes signal-text-slip {
+  0%, 35%, 58%, 100% { transform: none; }
+  40% { transform: translateX(-1px); }
+  43% { transform: translateX(2px); }
+  47% { transform: translateX(-2px); }
+  50% { transform: translateX(1px); }
+  54% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-panel[open] .toc-interference,
+  .toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button, .toc-items) { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toc-panel[open], .toc-panel[open] .toc-shell::before,
@@ -1054,6 +1099,8 @@ body.is-grid .grid-view .box-inner {
     <span id="pageIndicator" class="page-num">P1</span>
     <dialog id="tocPanel" class="toc-panel" aria-labelledby="tocTitle">
       <div class="toc-shell">
+        <div class="toc-projection-frame" aria-hidden="true"></div>
+        <div class="toc-interference" aria-hidden="true"></div>
         <span class="toc-signal" aria-hidden="true">SIGNAL // DIRECTORY</span>
         <button id="tocClose" class="toc-close" type="button" aria-label="目次を閉じる" autofocus>×</button>
         <div id="tocBody"></div>
