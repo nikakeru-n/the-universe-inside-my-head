@@ -593,10 +593,28 @@ body.is-grid .grid-view.is-zooming {
 .toc-tag::after { right: 3px; bottom: 3px; border-right: 1px solid #a6508d; border-bottom: 1px solid #a6508d; }
 .toc-tag:active { box-shadow: -1px -1px 0 #5cecff, 2px 1px 0 #e15fa9, 0 0 15px #42d9ee8c; }
 
+.toc-light {
+  position: fixed; inset: 0; z-index: 26; width: 100%; height: 100%;
+  overflow: hidden; pointer-events: none;
+}
+.toc-light[hidden] { display: none; }
+.toc-light:not([hidden]) { animation: toc-lamp-on .38s ease-out both; }
+@keyframes toc-lamp-on {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  41% { opacity: .65; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-light:not([hidden]) { animation: none; }
+}
+
 /* 光を投影したように、文字の手前にも薄い走査線を重ねる。 */
 .toc-panel {
   width: min(680px, calc(100vw - 28px)); max-width: none;
-  max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
+  inset-block-start: var(--toc-light-clearance, 0px);
+  max-height: calc(100vh - var(--toc-light-clearance, 0px) - 16px);
+  max-height: calc(100dvh - var(--toc-light-clearance, 0px) - 16px);
   margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
   background-color: rgba(7, 18, 32, .72);
   background-image: repeating-linear-gradient(0deg, #00000029 0 1px, transparent 1px 4px),
@@ -606,10 +624,11 @@ body.is-grid .grid-view.is-zooming {
   -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
 }
 .toc-panel::backdrop { background: rgba(8, 17, 35, .24); }
-.toc-panel[open] { animation: projection-in .23s ease-out both; }
+.toc-panel[open] { animation: projection-in .36s .055s ease-out both; }
 @keyframes projection-in {
-  from { opacity: 0; transform: translateY(10px) scale(.985); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; clip-path: inset(0 0 93% 0 round 12px); }
+  70% { opacity: .94; }
+  to { opacity: 1; clip-path: none; }
 }
 .toc-shell { position: relative; overflow: hidden; padding: 16px clamp(15px, 4vw, 31px) 20px; }
 /* 48pxの粒を再利用。模様の再描画はせず、開いている間だけ少しずつ移動。 */
@@ -1128,6 +1147,26 @@ body.is-grid .grid-view .box-inner {
     </dialog>
   </div>
 
+  <!-- 光源と投影先はビューポート座標でつなぐ。タップやフォーカスには干渉しない。 -->
+  <svg id="tocLight" class="toc-light" aria-hidden="true" focusable="false" hidden>
+    <defs>
+      <linearGradient id="tocBeamTint">
+        <stop stop-color="#22dfff" stop-opacity=".30"/>
+        <stop offset=".63" stop-color="#69efff" stop-opacity=".15"/>
+        <stop offset="1" stop-color="#da6aff" stop-opacity=".25"/>
+      </linearGradient>
+      <radialGradient id="tocLampHalo">
+        <stop stop-color="#d6ffff" stop-opacity=".96"/>
+        <stop offset=".36" stop-color="#24efff" stop-opacity=".72"/>
+        <stop offset="1" stop-color="#00b8e5" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <path id="tocBeamSurface" fill="url(#tocBeamTint)" stroke="#35b4d7" stroke-opacity=".53" stroke-width="1"/>
+    <path id="tocBeamRays" fill="none" stroke="#affdff" stroke-opacity=".76" stroke-width="1"/>
+    <path id="tocBeamRim" fill="none" stroke="#08b9db" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+    <ellipse id="tocLamp" rx="24" ry="12" fill="url(#tocLampHalo)"/>
+  </svg>
+
   <!-- 集合アニメ専用の無変形レイヤー（3D空間の外でカードを飛ばす） -->
   <div id="flipLayer" class="flip-layer"></div>
 
@@ -1236,6 +1275,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var pageEls = [];
   var currentPage = 0;
   var pageFlipping = false;
+  var finishPageFlip = null;
   var domeOrderBoxes = null; // ドームでの並び順（戻すときに復元する）
 
   function cardTitle(box) {
@@ -1484,20 +1524,54 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     // 戻るときは今のページを見せたまま、紙が右へ開いてくる
 
-    setTimeout(function () {
-      pageStack.removeChild(leaf);
+    var flipTimer = setTimeout(function () { finishPageFlip(true); }, 1200);
+    finishPageFlip = function (continueTurning) {
+      clearTimeout(flipTimer);
+      finishPageFlip = null;
+      leaf.remove();
       currentPage = target;
       updatePageState();
       pageFlipping = false;
       syncPageSize();
-      if (done) done();
-    }, 1200);
+      if (continueTurning && done) done();
+    };
+  }
+
+  var tocLight = document.getElementById("tocLight");
+  var tocBeamSurface = document.getElementById("tocBeamSurface");
+  var tocBeamRays = document.getElementById("tocBeamRays");
+  var tocBeamRim = document.getElementById("tocBeamRim");
+  var tocLamp = document.getElementById("tocLamp");
+
+  function updateContentsProjection() {
+    if (!tocPanel.open) return;
+    var button = tocTag.getBoundingClientRect();
+    var x = button.left + button.width / 2;
+    var y = button.bottom - 2;
+    tocPanel.style.setProperty("--toc-light-clearance", Math.ceil(y + 38) + "px");
+    var panel = tocPanel.getBoundingClientRect();
+    var left = panel.left + 9;
+    var right = panel.left + panel.width * .83;
+    var top = panel.top + 1;
+    var midpoint = (left + right) / 2;
+    tocBeamSurface.setAttribute("d", "M " + (x - 6) + " " + y + " L " + left + " " + top + " H " + right + " L " + (x + 6) + " " + y + " Z");
+    tocBeamRays.setAttribute("d", "M " + (x - 2) + " " + y + " L " + midpoint + " " + top +
+      " M " + (x + 3) + " " + y + " L " + ((midpoint + right) / 2) + " " + top);
+    tocBeamRim.setAttribute("d", "M " + left + " " + (top - 1) + " H " + right + " M " + (x - 7) + " " + y + " h 14");
+    tocLamp.setAttribute("cx", x);
+    tocLamp.setAttribute("cy", y);
+    tocLight.removeAttribute("hidden");
   }
 
   function openContents() {
     if (!isGrid || boxAnimating || pageFlipping || tocPanel.open) return;
     tocPanel.showModal();
+    updateContentsProjection();
   }
+  tocPanel.addEventListener("close", function () {
+    if (!tocPanel.open) tocLight.setAttribute("hidden", "");
+  });
+  window.addEventListener("resize", updateContentsProjection);
   function goBackFromGrid() {
     if (currentPage === firstCardPage) openContents();
     else flipPage(-1);
@@ -1668,8 +1742,11 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   whistleBtn.addEventListener("click", function () {
-    if (boxAnimating || pageFlipping) return;
+    if (boxAnimating) return;
     if (isGrid) {
+      // ページめくりの途中でも、笛を押したら連続めくりを止めて戻れる。
+      if (finishPageFlip) finishPageFlip(false);
+      flipAudio.pause();
       blowWhistle(2); // ピピッ → 白転してドームへ
       exitGridCinematic();
     } else {
@@ -1744,16 +1821,21 @@ document.addEventListener("DOMContentLoaded", function () {
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audioCtx = audioCtx || new Ctx();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      var t0 = audioCtx.currentTime + 0.02;
-      if (times === 1) {
-        tweet(audioCtx, t0, 0.3);           // ピーッ
-      } else {
-        for (var i = 0; i < times; i++) {
-          tweet(audioCtx, t0 + i * 0.17, 0.12); // ピッピッ
+      if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
+      var ctx = audioCtx;
+      function play() {
+        var t0 = ctx.currentTime + 0.02;
+        if (times === 1) {
+          tweet(ctx, t0, 0.3);             // ピーッ
+        } else {
+          for (var i = 0; i < times; i++) {
+            tweet(ctx, t0 + i * 0.17, 0.12); // ピッピッ
+          }
         }
       }
+      // Safariで中断されたときも、タップ内で音を再開してから鳴らす。
+      if (ctx.state === "running") play();
+      else ctx.resume().then(play).catch(function () {});
     } catch (e) {}
   }
 
