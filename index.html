@@ -1438,7 +1438,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function goToIndexCard(card) {
     if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
-    closeContents(false);
+    closeContents(false, "select");
     turnTo(function () {
       return pageEls.findIndex(function (page) { return page && page.contains(card); });
     }, function () {
@@ -1728,7 +1728,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!isGrid || boxAnimating || pageFlipping || tocPanel.open) return;
     positionContentsPanel(tocTag.getBoundingClientRect());
     tocPanel.showModal();
-    playContentsSound(true);
+    playContentsSound("open");
     updateContentsProjection();
   }
   var tocCutTimer = 0;
@@ -1747,9 +1747,9 @@ document.addEventListener("DOMContentLoaded", function () {
     else flipPage(-1);
   }
   tocTag.addEventListener("click", openContents);
-  function closeContents(animate) {
+  function closeContents(animate, cue) {
     if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
-    playContentsSound(false);
+    playContentsSound(cue || "close");
     if (!animate || tocReducedMotion.matches) {
       tocPanel.close();
       return;
@@ -2039,13 +2039,13 @@ document.addEventListener("DOMContentLoaded", function () {
     noise.stop(start + dur);
   }
 
-  // Same envelopes and harmonics as the selected preview sounds (open 1 / close 3).
-  var tocSounds = [], tocSoundSource;
-  function contentsSound(ctx, opening) {
-    var index = opening ? 0 : 1;
-    if (tocSounds[index]) return tocSounds[index];
+  // Same envelopes and harmonics as the selected previews (open 1 / select 1 / close 3).
+  var tocSounds = Object.create(null), tocSoundSource;
+  function contentsSound(ctx, cue) {
+    if (tocSounds[cue]) return tocSounds[cue];
+    var opening = cue === "open", selecting = cue === "select";
     var rate = 44100;
-    var buffer = ctx.createBuffer(1, Math.ceil((opening ? .66 : .64) * rate), rate);
+    var buffer = ctx.createBuffer(1, Math.ceil((opening ? .66 : selecting ? .14 : .64) * rate), rate);
     var wave = buffer.getChannelData(0);
     function tone(offset, duration, hz, gain, shape, bend, decay) {
       var start = Math.floor(offset * rate), count = Math.floor(duration * rate);
@@ -2053,9 +2053,14 @@ document.addEventListener("DOMContentLoaded", function () {
         var t = i / rate, p = t / duration;
         var angle = 2 * Math.PI * hz * t * (1 + bend * p / 2);
         var value = Math.sin(angle);
-        if (shape === "chip") value = .74 * value + .21 * Math.sin(3 * angle) + .11 * Math.sin(5 * angle);
+        if (shape === "chip") {
+          value = selecting
+            ? .78 * value + .18 * Math.sin(3 * angle) + .05 * Math.sin(5 * angle)
+            : .74 * value + .21 * Math.sin(3 * angle) + .11 * Math.sin(5 * angle);
+        }
         if (shape === "glass") value += .22 * Math.sin(2.01 * angle) * Math.exp(-4 * p);
-        var env = Math.min(1, t / (opening ? .006 : .004), (duration - t) / (opening ? .028 : .016));
+        var env = Math.min(1, t / (opening ? .006 : .004),
+          (duration - t) / (opening ? .028 : selecting ? .015 : .016));
         wave[start + i] += gain * env * value * Math.exp(-decay * p);
       }
     }
@@ -2064,6 +2069,9 @@ document.addEventListener("DOMContentLoaded", function () {
         tone(n[0], n[1], n[2], .27, "chip", 0, 2.8);
         tone(n[0] + .048, n[1], n[2], .055, "chip", 0, 2.8);
       });
+    } else if (selecting) {
+      tone(0, .047, 554.37, .22, "chip", 0, 2);
+      tone(.047, .09, 739.99, .29, "chip", 0, 2.5);
     } else {
       tone(0, .33, 622.25, .16, "glass", -.02, 3);
       tone(.055, .41, 311.13, .21, "glass", -.09, 3);
@@ -2072,18 +2080,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     var peak = 0;
     for (var i = 0; i < wave.length; i++) peak = Math.max(peak, Math.abs(wave[i]));
-    var scale = (opening ? .56 : .46) / (peak || 1);
+    var scale = (opening ? .56 : selecting ? .42 : .46) / (peak || 1);
     for (var j = 0; j < wave.length; j++) wave[j] *= scale;
-    tocSounds[index] = buffer;
+    tocSounds[cue] = buffer;
     return buffer;
   }
-  function playContentsSound(opening) {
+  function playContentsSound(cue) {
     try {
       var ctx = siteAudioForTap();
       if (!ctx) return;
       if (tocSoundSource) tocSoundSource.stop(ctx.currentTime);
       var source = ctx.createBufferSource(), volume = ctx.createGain();
-      source.buffer = contentsSound(ctx, opening);
+      source.buffer = contentsSound(ctx, cue);
       volume.gain.value = .46;
       source.connect(volume);
       volume.connect(ctx.destination);
