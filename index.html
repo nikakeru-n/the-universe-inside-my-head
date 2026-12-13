@@ -622,16 +622,19 @@ body.is-grid .grid-view.is-zooming {
 }
 .toc-light[hidden] { display: none; }
 .toc-light:not([hidden]) { animation: toc-lamp-on .38s ease-out both; }
-.toc-beam-bands { animation: toc-beam-signal 2.8s steps(1, end) infinite; }
+.toc-beam-bands { opacity: .68; }
+.toc-light.is-signal-burst .toc-beam-bands { animation: toc-beam-signal var(--toc-burst-time) steps(1, end) both; }
 .toc-tag.is-projecting::before {
   inset: -2px; width: auto; height: auto;
   border: 1px solid #8effff; border-right-color: #f09eff;
   border-radius: inherit;
   box-shadow: 0 0 7px #57edffb0;
 }
-.toc-tag.is-projecting::before,
-.toc-light:not([hidden]) .toc-ray-slip,
-.toc-panel[open] .toc-ray-slip { animation: toc-ray-slip 2.8s steps(1, end) infinite; }
+.toc-tag.is-projecting.is-signal-burst::before,
+.toc-light.is-signal-burst .toc-ray-slip,
+.toc-panel.is-signal-burst :is(.toc-ray-slip, .toc-projection-frame) {
+  animation: toc-ray-slip var(--toc-burst-time) steps(1, end) both;
+}
 @keyframes toc-ray-slip {
   0%, 35%, 58%, 100% { transform: none; }
   39% { transform: translate(-1.8px, .65px); }
@@ -641,7 +644,11 @@ body.is-grid .grid-view.is-zooming {
   54% { transform: none; }
 }
 .toc-corner-halo { opacity: .84; }
-.toc-beam-sweep { animation: toc-beam-sweep 2.8s ease-in-out infinite; }
+.toc-beam-sweep { opacity: 0; }
+.toc-light.is-signal-burst .toc-beam-sweep,
+.toc-panel.is-signal-burst .toc-beam-sweep {
+  animation: toc-beam-sweep var(--toc-burst-time) ease-in-out both;
+}
 @keyframes toc-beam-sweep {
   0%, 22% { opacity: 0; transform: translateY(0); }
   31% { opacity: .88; }
@@ -723,17 +730,7 @@ body.is-grid .grid-view.is-zooming {
   background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAADFBMVEUAAACi9P8AAAD/Za6B0OicAAAABHRSTlMAIUgh/tWfHgAAAeBJREFUeNodUU1rU0EUPTNzq/OaUO5LXjRIF/NCoFm08AIiXd58FJ/iIosKLrtw4VLEhctpmkIUF8/gDyi66bI/IYUK4qqCP0Dcu/AfeF8Ghpm595x7zr0DgNgRGCmAzF53SwG9Qb14SQjS7Jc9hy4DsuyMPsIKnmPnNtPTV8TgeXgRz+MvJqucKpw8IsPSwGuUpfjWUB6kGN+BuOOILQIiDDADfrdVunelVWwj6nXmVaLO/dRHX+A06ND5Y2W3j1ea8m1ppoVDdaSg+SrK4JNraiGEqS+J10AqHo7hQ0wcxdNTUEQHRkVZi2F6CLtCTnEOjIF3t3QQNJzCXETxjUw2XZ/rPrzBjGozwrB9IldAmtCIlw+EFnanyrL/ukmGvpUExg3hY/frMfI2bqhuBHYBagFP1xw2w8Se9tO+PIPlym8CI1DIl2rc417t8oQbj2sV5u3PpuboT2BQpdSQA6NGVB7GQ4K7VjYWxSoUBkdv82GB5kMYO92yc6sgTIzge0XEalmNu/dk/yr9GbjPHtsBa4MCicdE0RH3kwHseECExY5w6Km5u/tPLsvIo3puY86Blz5KuVebAMvZ6eyqlSGMM6B9UVmvFG+/pAYmbRozQVXDyP4w9UwTtuFbjoq1nf/FGFTGFkaABgAAAABJRU5ErkJggg==") repeat;
   opacity: .7;
 }
-.toc-panel[open] .toc-shell::after { animation: signal-grain 1.6s steps(1, end) infinite; }
-@keyframes signal-grain {
-  0%, 100% { transform: translate(0, 0); }
-  12.5% { transform: translate(-2px, 1px); }
-  25% { transform: translate(1px, -3px); }
-  37.5% { transform: translate(-1px, 3px); }
-  50% { transform: translate(3px, 0); }
-  62.5% { transform: translate(-3px, -2px); }
-  75% { transform: translate(2px, 2px); }
-  87.5% { transform: translate(0, -2px); }
-}
+.toc-shell::after { transform: translate(var(--toc-grain-x, 0px), var(--toc-grain-y, 0px)); }
 .toc-shell::before { z-index: 1; }
 .toc-content, .toc-signal { position: relative; z-index: 2; }
 .toc-content, .toc-signal { filter: blur(.26px); }
@@ -774,7 +771,6 @@ body.is-grid .grid-view.is-zooming {
 }
 .toc-projection-frame::before { left: 0; top: 0; border-top: 2px solid #a7ffff; border-left: 2px solid #a7ffff; }
 .toc-projection-frame::after { right: 0; bottom: 0; border-right: 2px solid #ff9bd6; border-bottom: 2px solid #ff9bd6; }
-.toc-panel[open] .toc-projection-frame { animation: toc-ray-slip 2.8s steps(1, end) infinite; }
 @media (prefers-reduced-motion: reduce) {
   .toc-panel[open] .toc-projection-frame { animation: none; }
 }
@@ -785,17 +781,17 @@ body.is-grid .grid-view.is-zooming {
     #35ebff00 47%, #35ebff38 48%, #82f8ff8c 48.7%, #36d3e81c 49.2%,
     transparent 49.7%, #ed4acab3 50.2%, #ed4aca20 51%, #20e7ff42 52%, transparent 53%);
 }
-.toc-panel[open] .toc-interference { animation: signal-interference 2.8s linear infinite; }
-.toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button, .toc-items) {
-  animation: signal-text-slip 2.8s steps(1, end) infinite;
+.toc-panel.is-signal-burst .toc-interference { animation: signal-interference var(--toc-burst-time) linear both; }
+.toc-panel.is-signal-burst :is(.toc-signal, .toc-content > h2, .toc-hint, .toc-group-button, .toc-items) {
+  animation: signal-text-slip var(--toc-burst-time) steps(1, end) both;
 }
-.toc-items { text-shadow: -.6px 0 .75px #59eaff88, .6px 0 .75px #fc63c075, 0 0 1.3px #a4effb61; }
+.toc-hint, .toc-items { text-shadow: -.6px 0 .75px #59eaff88, .6px 0 .75px #fc63c075, 0 0 1.3px #a4effb61; }
 @keyframes signal-interference {
-  0%, 20% { opacity: 0; transform: translateY(-40%); }
-  30% { opacity: .48; transform: translateY(-25%); }
-  42% { opacity: .90; transform: translate(2px, -6%); }
-  54% { opacity: .70; transform: translate(-2px, 16%); }
-  65%, 100% { opacity: 0; transform: translateY(41%); }
+  0%, 20% { opacity: 0; transform: translateY(var(--toc-burst-y, -20%)); }
+  30% { opacity: .48; transform: translateY(calc(var(--toc-burst-y, -20%) + 8%)); }
+  42% { opacity: .90; transform: translate(2px, calc(var(--toc-burst-y, -20%) + 14%)); }
+  54% { opacity: .70; transform: translate(-2px, calc(var(--toc-burst-y, -20%) + 24%)); }
+  65%, 100% { opacity: 0; transform: translateY(calc(var(--toc-burst-y, -20%) + 29%)); }
 }
 @keyframes signal-text-slip {
   0%, 35%, 58%, 100% { transform: none; }
@@ -807,7 +803,7 @@ body.is-grid .grid-view.is-zooming {
 }
 @media (prefers-reduced-motion: reduce) {
   .toc-panel[open] .toc-interference,
-  .toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button, .toc-items) { animation: none; }
+  .toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-hint, .toc-group-button, .toc-items) { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toc-panel[open], .toc-panel[open] .toc-shell::before,
@@ -1436,8 +1432,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function goToIndexCard(card) {
-    if (!tocPanel.open) return;
-    tocPanel.close();
+    if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
+    closeContents(false);
     turnTo(function () {
       return pageEls.findIndex(function (page) { return page && page.contains(card); });
     }, function () {
@@ -1743,16 +1739,68 @@ document.addEventListener("DOMContentLoaded", function () {
     tocLight.removeAttribute("hidden");
   }
 
+  // Static grain stays visible; short, independent glitches only run while open.
+  var tocReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var tocGrainTimer, tocBurstTimer, tocBurstEnd;
+  function tocRandom(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+  function tocSignalActive() {
+    return tocPanel.open && !tocPanel.classList.contains("is-cutting") &&
+      !document.hidden && !tocReducedMotion.matches;
+  }
+  function tocBurstTargets() { return [tocPanel, tocLight, tocTag]; }
+  function clearTocBurst() {
+    tocBurstTargets().forEach(function (el) { el.classList.remove("is-signal-burst"); });
+  }
+  function stopTocSignal() {
+    clearTimeout(tocGrainTimer);
+    clearTimeout(tocBurstTimer);
+    clearTimeout(tocBurstEnd);
+    clearTocBurst();
+    tocPanel.style.removeProperty("--toc-grain-x");
+    tocPanel.style.removeProperty("--toc-grain-y");
+  }
+  function startTocSignal() {
+    stopTocSignal();
+    if (!tocSignalActive()) return;
+    function grain() {
+      if (!tocSignalActive()) return;
+      tocPanel.style.setProperty("--toc-grain-x", tocRandom(-4, 4) + "px");
+      tocPanel.style.setProperty("--toc-grain-y", tocRandom(-4, 4) + "px");
+      tocGrainTimer = setTimeout(grain, tocRandom(105, 290));
+    }
+    function burst() {
+      if (!tocSignalActive()) return;
+      var duration = tocRandom(180, 490);
+      tocPanel.style.setProperty("--toc-burst-y", tocRandom(-45, 21) + "%");
+      tocBurstTargets().forEach(function (el) {
+        el.style.setProperty("--toc-burst-time", duration + "ms");
+        el.classList.add("is-signal-burst");
+      });
+      tocBurstEnd = setTimeout(function () {
+        clearTocBurst();
+        var pause = Math.random() < .27 ? tocRandom(115, 460) : tocRandom(680, 3400);
+        tocBurstTimer = setTimeout(burst, pause);
+      }, duration);
+    }
+    grain();
+    tocBurstTimer = setTimeout(burst, tocRandom(480, 1600));
+  }
+  document.addEventListener("visibilitychange", startTocSignal);
+  tocReducedMotion.addEventListener("change", startTocSignal);
+
   function openContents() {
     if (!isGrid || boxAnimating || pageFlipping || tocPanel.open) return;
     positionContentsPanel(tocTag.getBoundingClientRect());
     tocPanel.showModal();
+    playContentsSound(true);
     updateContentsProjection();
+    startTocSignal();
   }
   var tocCutTimer = 0;
   tocPanel.addEventListener("close", function () {
     if (!tocPanel.open) {
       clearTimeout(tocCutTimer);
+      stopTocSignal();
       tocLight.setAttribute("hidden", "");
       tocTag.classList.remove("is-projecting");
       tocPanel.classList.remove("is-cutting");
@@ -1765,9 +1813,11 @@ document.addEventListener("DOMContentLoaded", function () {
     else flipPage(-1);
   }
   tocTag.addEventListener("click", openContents);
-  tocClose.addEventListener("click", function () {
+  function closeContents(animate) {
     if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    playContentsSound(false);
+    stopTocSignal();
+    if (!animate || tocReducedMotion.matches) {
       tocPanel.close();
       return;
     }
@@ -1776,9 +1826,14 @@ document.addEventListener("DOMContentLoaded", function () {
     tocCutTimer = setTimeout(function () {
       if (tocPanel.open && tocPanel.classList.contains("is-cutting")) tocPanel.close();
     }, 200);
+  }
+  tocClose.addEventListener("click", function () { closeContents(true); });
+  tocPanel.addEventListener("cancel", function (e) {
+    e.preventDefault();
+    closeContents(true);
   });
   tocPanel.addEventListener("click", function (e) {
-    if (e.target === tocPanel) tocPanel.close();
+    if (e.target === tocPanel) closeContents(true);
   });
   pagePrev.addEventListener("click", goBackFromGrid);
   pageNext.addEventListener("click", function () { flipPage(1); });
@@ -1828,7 +1883,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function exitGrid() {
     tocTurnGlow.classList.remove("is-active");
-    if (tocPanel.open) tocPanel.close();
+    if (tocPanel.open) closeContents(false);
     isGrid = false;
     whistleBtn.setAttribute("aria-pressed", "false");
     // ドームでの元の並び順で戻す（追加順を保持）
@@ -2015,6 +2070,70 @@ document.addEventListener("DOMContentLoaded", function () {
     ng.connect(trem);
     noise.start(start);
     noise.stop(start + dur);
+  }
+
+  // Same envelopes and harmonics as the selected preview sounds (open 1 / close 3).
+  var tocSounds = [], tocSoundSerial = 0, tocSoundSource;
+  function contentsSound(ctx, opening) {
+    var index = opening ? 0 : 1;
+    if (tocSounds[index]) return tocSounds[index];
+    var rate = 44100;
+    var buffer = ctx.createBuffer(1, Math.ceil((opening ? .66 : .64) * rate), rate);
+    var wave = buffer.getChannelData(0);
+    function tone(offset, duration, hz, gain, shape, bend, decay) {
+      var start = Math.floor(offset * rate), count = Math.floor(duration * rate);
+      for (var i = 0; i < count; i++) {
+        var t = i / rate, p = t / duration;
+        var angle = 2 * Math.PI * hz * t * (1 + bend * p / 2);
+        var value = Math.sin(angle);
+        if (shape === "chip") value = .74 * value + .21 * Math.sin(3 * angle) + .11 * Math.sin(5 * angle);
+        if (shape === "glass") value += .22 * Math.sin(2.01 * angle) * Math.exp(-4 * p);
+        var env = Math.min(1, t / (opening ? .006 : .004), (duration - t) / (opening ? .028 : .016));
+        wave[start + i] += gain * env * value * Math.exp(-decay * p);
+      }
+    }
+    if (opening) {
+      [[0, .10, 440], [.102, .085, 587.33], [.188, .105, 659.25], [.303, .29, 880]].forEach(function (n) {
+        tone(n[0], n[1], n[2], .27, "chip", 0, 2.8);
+        tone(n[0] + .048, n[1], n[2], .055, "chip", 0, 2.8);
+      });
+    } else {
+      tone(0, .33, 622.25, .16, "glass", -.02, 3);
+      tone(.055, .41, 311.13, .21, "glass", -.09, 3);
+      tone(.08, .49, 155.56, .14, "sine", -.08, 3);
+      tone(.16, .28, 466.16, .05, "glass", -.03, 3);
+    }
+    var peak = 0;
+    for (var i = 0; i < wave.length; i++) peak = Math.max(peak, Math.abs(wave[i]));
+    var scale = (opening ? .56 : .46) / (peak || 1);
+    for (var j = 0; j < wave.length; j++) wave[j] *= scale;
+    tocSounds[index] = buffer;
+    return buffer;
+  }
+  function playContentsSound(opening) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
+      var ctx = audioCtx, serial = ++tocSoundSerial;
+      function play() {
+        if (serial !== tocSoundSerial) return;
+        if (tocSoundSource) tocSoundSource.stop(ctx.currentTime);
+        var source = ctx.createBufferSource(), volume = ctx.createGain();
+        source.buffer = contentsSound(ctx, opening);
+        volume.gain.value = .46;
+        source.connect(volume);
+        volume.connect(ctx.destination);
+        tocSoundSource = source;
+        source.onended = function () {
+          source.disconnect(); volume.disconnect();
+          if (tocSoundSource === source) tocSoundSource = null;
+        };
+        source.start();
+      }
+      if (ctx.state === "running") play();
+      else ctx.resume().then(play).catch(function () {});
+    } catch (e) {}
   }
 
   function blowWhistle(times) {
