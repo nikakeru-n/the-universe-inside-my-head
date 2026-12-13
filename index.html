@@ -632,18 +632,24 @@ body.is-grid .grid-view.is-zooming {
 
 /* 光を投影したように、文字の手前にも薄い走査線を重ねる。 */
 .toc-panel {
-  width: min(680px, calc(100vw - 28px)); max-width: none;
-  inset-block-start: var(--toc-light-clearance, 0px);
-  max-height: calc(100vh - var(--toc-light-clearance, 0px) - 16px);
-  max-height: calc(100dvh - var(--toc-light-clearance, 0px) - 16px);
-  margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+  position: fixed; inset: auto;
+  top: var(--toc-panel-top, 48px); left: var(--toc-panel-left, 18px);
+  width: min(680px, calc(100vw - var(--toc-panel-left, 18px) - 14px)); max-width: none;
+  max-height: calc(100vh - var(--toc-panel-top, 48px) - 15px);
+  max-height: calc(100dvh - var(--toc-panel-top, 48px) - 15px);
+  box-sizing: border-box;
+  margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain;
   background-color: rgba(7, 18, 32, .72);
   background-image: repeating-linear-gradient(0deg, #00000029 0 1px, transparent 1px 4px),
     linear-gradient(121deg, #15daef42 0%, transparent 42%, #5675ff24 63%, #f436a037 100%);
   color: #f0fbff; color-scheme: dark; border: 1px solid #7be0ed; border-radius: 12px;
   box-shadow: -2px -1px 0 #4effe881, 2px 2px 0 #ff60bfa3, 0 0 20px #44d9f353, 0 24px 68px #08122080, inset 0 0 22px #59e3ff29;
-  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
 }
+.toc-light-inside {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
+  clip-path: var(--toc-beam-window, inset(100%)); pointer-events: none;
+}
+.toc-light-inside .toc-field-ray { opacity: .35; }
 .toc-panel::backdrop { background: rgba(8, 17, 35, .24); }
 .toc-panel[open] { animation: projection-in .36s .055s ease-out both; }
 @keyframes projection-in {
@@ -651,7 +657,7 @@ body.is-grid .grid-view.is-zooming {
   70% { opacity: .94; }
   to { opacity: 1; clip-path: none; }
 }
-.toc-shell { position: relative; overflow: hidden; padding: 16px clamp(15px, 4vw, 31px) 20px; }
+.toc-shell { position: relative; z-index: 1; overflow: hidden; padding: 16px clamp(15px, 4vw, 31px) 20px; }
 /* 48pxの粒を再利用。模様の再描画はせず、開いている間だけ少しずつ移動。 */
 .toc-shell::after {
   content: ""; position: absolute; inset: -5px; pointer-events: none; z-index: 0;
@@ -1157,6 +1163,12 @@ body.is-grid .grid-view .box-inner {
     <button id="pageNext" class="page-arrow next" type="button" aria-label="次のページ">&#8250;</button>
     <span id="pageIndicator" class="page-num">P1</span>
     <dialog id="tocPanel" class="toc-panel" aria-labelledby="tocTitle">
+      <svg class="toc-light-inside" aria-hidden="true" focusable="false">
+        <use href="#tocCornerChroma" class="toc-field-ray"/>
+        <use href="#tocCornerCore" class="toc-field-ray"/>
+        <g clip-path="url(#tocBeamAperture)" opacity=".42"><use href="#tocSweep"/></g>
+        <use href="#tocBeamRim"/>
+      </svg>
       <div class="toc-shell">
         <div class="toc-projection-frame" aria-hidden="true"></div>
         <div class="toc-interference" aria-hidden="true"></div>
@@ -1595,48 +1607,53 @@ document.addEventListener("DOMContentLoaded", function () {
   var tocBeamClip = document.getElementById("tocBeamClip");
   var tocSweep = document.getElementById("tocSweep");
 
+  function positionContentsPanel(button) {
+    // ボタンの下半分に投影面を重ねる。上端はボタンの中心付近。
+    tocPanel.style.setProperty("--toc-panel-top", Math.round(button.top + button.height * .55) + "px");
+    tocPanel.style.setProperty("--toc-panel-left", Math.max(10, Math.round(button.left - 8)) + "px");
+  }
+
   function updateContentsProjection() {
     if (!tocPanel.open) return;
     var button = tocTag.getBoundingClientRect();
-    var y = button.bottom - 1.5;
-    tocPanel.style.setProperty("--toc-light-clearance", Math.ceil(y + 38) + "px");
+    positionContentsPanel(button);
     var panel = tocPanel.getBoundingClientRect();
-    var left = panel.left + 9;
-    var right = panel.right - 10;
-    var top = panel.top + 1;
-    var sourceLeft = button.left + 4;
-    var sourceRight = button.right - 4;
+    var left = panel.left + 6, right = panel.right - 6;
+    var top = panel.top + 6, bottom = panel.bottom - 6;
     var corners = [
       [button.left + 2, button.top + 2], [button.right - 4, button.top + 3],
-      [sourceLeft, y], [sourceRight, y]
+      [button.left + 4, button.bottom - 2], [button.right - 4, button.bottom - 2]
     ];
-    var span = right - left;
-    // 上の2本は外へ逃がし、目次の文字に重ならないようにする。
-    var rays = "M " + corners[0].join(" ") + " L " + (button.left - 8) + " " + (button.top + 13) +
-      " L " + (button.left - 8) + " " + (y + 2) + " L " + left + " " + top +
-      " M " + corners[1].join(" ") + " L " + (button.right + 11) + " " + (button.top + 13) +
-      " L " + (button.right + 11) + " " + (y - 10) + " L " + right + " " + top +
-      " M " + corners[2].join(" ") + " L " + (left + span * .24) + " " + top +
-      " M " + corners[3].join(" ") + " L " + (left + span * .63) + " " + top;
-    var cone = "M " + sourceLeft + " " + y + " L " + left + " " + top + " H " + right + " L " + sourceRight + " " + y + " Z";
+    var targets = [[left, top], [right, top], [left, bottom], [right, bottom]];
+    var rays = corners.map(function (point, i) {
+      return "M " + point.join(" ") + " L " + targets[i].join(" ");
+    }).join(" ");
+    var cone = "M " + corners[0].join(" ") + " L " + corners[1].join(" ") +
+      " L " + right + " " + top + " V " + bottom + " H " + left + " Z";
     tocBeamSurface.setAttribute("d", cone);
     tocBeamClip.setAttribute("d", cone);
-    tocBeamEcho.setAttribute("d", "M " + (sourceRight + 3) + " " + y + " L " + (right + 3) + " " + (top - 2) + " H " + (left + 9));
+    tocBeamEcho.setAttribute("d", "M " + corners[1].join(" ") + " L " + (right + 1) + " " + (top - 1));
     tocBeamRays.setAttribute("d", rays);
     tocCornerCore.setAttribute("d", rays);
     tocCornerChroma.setAttribute("d", rays);
-    tocSweep.setAttribute("y", y - 9);
-    tocSweep.style.setProperty("--toc-sweep-distance", Math.max(0, top - y + 10) + "px");
+    tocSweep.setAttribute("y", top - 10);
+    tocSweep.style.setProperty("--toc-sweep-distance", Math.max(0, bottom - top + 12) + "px");
     var cyan = [], violet = [];
-    for (var row = y + 5, i = 0; row < top - 2; row += 6, i++) {
-      var t = (row - y) / (top - y);
-      var from = sourceLeft + (left - sourceLeft) * t;
-      var to = sourceRight + (right - sourceRight) * t;
-      (i % 4 === 2 ? violet : cyan).push("M " + (from + 1) + " " + row + " H " + (to - 1));
+    for (var row = corners[0][1] + 6, i = 0; row < top; row += 5, i++) {
+      var t = (row - corners[0][1]) / Math.max(1, top - corners[0][1]);
+      var from = corners[0][0] + (left - corners[0][0]) * t;
+      var to = corners[1][0] + (right - corners[1][0]) * t;
+      (i % 3 === 2 ? violet : cyan).push("M " + from + " " + row + " H " + to);
     }
     tocBeamBands.setAttribute("d", cyan.join(" "));
     tocBeamBandEcho.setAttribute("d", violet.join(" "));
-    tocBeamRim.setAttribute("d", "M " + left + " " + (top - 1) + " H " + right + " M " + sourceLeft + " " + y + " H " + sourceRight);
+    tocBeamRim.setAttribute("d", "M " + left + " " + (top + 11) + " v -11 h 11" +
+      " M " + (right - 11) + " " + top + " h 11 v 11" +
+      " M " + left + " " + (bottom - 11) + " v 11 h 11" +
+      " M " + (right - 11) + " " + bottom + " h 11 v -11");
+    tocPanel.style.setProperty("--toc-beam-window", "inset(" + panel.top + "px " +
+      Math.max(0, window.innerWidth - panel.right) + "px " +
+      Math.max(0, window.innerHeight - panel.bottom) + "px " + panel.left + "px round 12px)");
     corners.forEach(function (point, i) {
       tocLamp.children[i].setAttribute("transform", "translate(" + point.join(" ") + ")");
     });
@@ -1646,6 +1663,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function openContents() {
     if (!isGrid || boxAnimating || pageFlipping || tocPanel.open) return;
+    positionContentsPanel(tocTag.getBoundingClientRect());
     tocPanel.showModal();
     updateContentsProjection();
   }
