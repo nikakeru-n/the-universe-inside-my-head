@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+<title>Nikake on X</title>
+<rect width="560" height="560" fill="#151619"/>
+<g fill="none" stroke="#45474c"><circle cx="280" cy="229" r="108"/><circle cx="280" cy="229" r="142" stroke-dasharray="2 7"/><path d="M74 229H486M280 49V410" opacity=".38"/></g>
+<circle cx="391" cy="140" r="4" fill="#c5c8d0"/><circle cx="155" cy="296" r="3" fill="#c5c8d0"/>
+<path fill="#fff" transform="translate(230 175) scale(3.15)" d="M25.2 2h5.1L19.1 14.8 32.3 32H22L14 21.5 4.8 32H-.3l12-13.8L-.9 2H9.7l7.2 9.6L25.2 2Zm-1.8 27h2.8L8.2 4.9h-3L23.4 29Z"/>
+<text x="280" y="400" fill="#e4e6eb" text-anchor="middle" font-family="system-ui,sans-serif" font-size="29" letter-spacing="1.4">@nikakeru_n</text>
+</svg>
