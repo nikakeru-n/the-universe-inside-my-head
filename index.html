@@ -585,11 +585,12 @@ body.is-grid .grid-view.is-zooming {
   width: min(680px, calc(100vw - 28px)); max-width: none;
   max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
   margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
-  background-color: rgba(9, 22, 33, .79);
-  background-image: linear-gradient(125deg, #32cae720, transparent 60%),
-    repeating-linear-gradient(0deg, transparent 0 27px, #89e9f70a 27px 28px);
+  background-color: rgba(8, 13, 27, .79);
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAADFBMVEUAAACi9P8AAAD/Za6B0OicAAAABHRSTlMAIUgh/tWfHgAAAeBJREFUeNodUU1rU0EUPTNzq/OaUO5LXjRIF/NCoFm08AIiXd58FJ/iIosKLrtw4VLEhctpmkIUF8/gDyi66bI/IYUK4qqCP0Dcu/AfeF8Ghpm595x7zr0DgNgRGCmAzF53SwG9Qb14SQjS7Jc9hy4DsuyMPsIKnmPnNtPTV8TgeXgRz+MvJqucKpw8IsPSwGuUpfjWUB6kGN+BuOOILQIiDDADfrdVunelVWwj6nXmVaLO/dRHX+A06ND5Y2W3j1ea8m1ppoVDdaSg+SrK4JNraiGEqS+J10AqHo7hQ0wcxdNTUEQHRkVZi2F6CLtCTnEOjIF3t3QQNJzCXETxjUw2XZ/rPrzBjGozwrB9IldAmtCIlw+EFnanyrL/ukmGvpUExg3hY/frMfI2bqhuBHYBagFP1xw2w8Se9tO+PIPlym8CI1DIl2rc417t8oQbj2sV5u3PpuboT2BQpdSQA6NGVB7GQ4K7VjYWxSoUBkdv82GB5kMYO92yc6sgTIzge0XEalmNu/dk/yr9GbjPHtsBa4MCicdE0RH3kwHseECExY5w6Km5u/tPLsvIo3puY86Blz5KuVebAMvZ6eyqlSGMM6B9UVmvFG+/pAYmbRozQVXDyP4w9UwTtuFbjoq1nf/FGFTGFkaABgAAAABJRU5ErkJggg=="),
+    repeating-linear-gradient(0deg, #00000029 0 1px, transparent 1px 4px),
+    linear-gradient(122deg, #2fe4ec22, transparent 45%, #d9299d20);
   color: #f0fbff; color-scheme: dark; border: 1px solid #7be0ed; border-radius: 12px;
-  box-shadow: 0 0 0 4px #64e1f321, 0 24px 68px #08122080, inset 0 0 22px #59e3ff29;
+  box-shadow: -2px -1px 0 #4effe881, 2px 2px 0 #ff60bf88, 0 24px 68px #08122080, inset 0 0 22px #59e3ff29;
   -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
 }
 .toc-panel::backdrop { background: rgba(8, 17, 35, .24); }
@@ -598,14 +599,41 @@ body.is-grid .grid-view.is-zooming {
   from { opacity: 0; transform: translateY(10px) scale(.985); }
   to { opacity: 1; transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { .toc-panel[open] { animation: none; } }
-.toc-shell { position: relative; padding: 19px clamp(15px, 4vw, 31px) 22px; }
+.toc-shell { position: relative; overflow: hidden; padding: 16px clamp(15px, 4vw, 31px) 20px; }
+.toc-shell::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(transparent 44%, #62f4ff00 47%, #58f1ff29 49%, #aafcff5c 50%, #ff6ac047 50.5%, transparent 54%);
+  opacity: 0;
+}
+.toc-panel[open] .toc-shell::before { animation: signal-scan 1.18s .06s ease-out 1 both; }
+@keyframes signal-scan {
+  0% { transform: translateY(-56%); opacity: 0; }
+  14%, 70% { opacity: .82; }
+  100% { transform: translateY(57%); opacity: 0; }
+}
+.toc-signal {
+  position: relative; display: block; padding-right: 47px; margin-bottom: 5px; color: #91f5f9;
+  font: 600 .66rem / 1.25 ui-monospace, monospace; letter-spacing: .12em;
+}
+.toc-content > h2, .toc-group-button { position: relative; }
+.toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button) {
+  animation: signal-shift .34s .31s steps(1, end) 1 both;
+}
+@keyframes signal-shift {
+  0%, 54%, 100% { transform: none; }
+  17% { transform: translateX(1px); }
+  32% { transform: translateX(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-panel[open], .toc-panel[open] .toc-shell::before,
+  .toc-panel[open] :is(.toc-signal, .toc-content > h2, .toc-group-button) { animation: none; }
+}
 .toc-close {
   position: absolute; top: 10px; right: 12px;
   width: 44px; height: 44px; border: 1px solid #7be0ed8a; border-radius: 6px;
   background: #3ccce71a; color: #e4fbff; font: 1.45rem / 1 sans-serif; cursor: pointer;
 }
-.toc-content > h2 { margin: 0 52px 4px 0; font-size: 1.5rem; letter-spacing: .13em; }
+.toc-content > h2 { margin: 0 52px 4px 0; font-size: 1.5rem; letter-spacing: .13em; text-shadow: -1px 0 #73ffeeaa, 1px 0 #ff64b896; }
 .toc-hint { margin: 0 0 14px; color: #bde0e9; font-size: .82rem; }
 .toc-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
 .toc-group { min-width: 0; }
@@ -1002,6 +1030,7 @@ body.is-grid .grid-view .box-inner {
     <span id="pageIndicator" class="page-num">P1</span>
     <dialog id="tocPanel" class="toc-panel" aria-labelledby="tocTitle">
       <div class="toc-shell">
+        <span class="toc-signal" aria-hidden="true">SIGNAL // DIRECTORY</span>
         <button id="tocClose" class="toc-close" type="button" aria-label="目次を閉じる" autofocus>×</button>
         <div id="tocBody"></div>
       </div>
