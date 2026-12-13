@@ -331,6 +331,24 @@ body.is-grid .stage .clock-north,
 }
 
 /* シーン転換用の白幕。opacityのみをアニメーション（GPU合成のみで軽い） */
+.toc-turn-glow {
+  position: fixed; inset: 0; z-index: 27;
+  pointer-events: none; visibility: hidden;
+  box-shadow: inset 0 0 0 2px #e2fdff, inset 0 0 10px 3px #63dfffbc,
+    inset 0 0 28px 5px #4cb9ff68;
+}
+.toc-turn-glow.is-active {
+  visibility: visible;
+  animation: toc-edge-ignite .22s ease-out both;
+}
+@keyframes toc-edge-ignite {
+  from { opacity: .3; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-turn-glow.is-active { animation: none; }
+}
+
 .white-fade {
   position: fixed;
   inset: 0;
@@ -1279,6 +1297,7 @@ body.is-grid .grid-view .box-inner {
 
   <!-- シーン転換用の白幕（グリッド→ドームの切り替えで使用） -->
   <div id="whiteFade" class="white-fade"></div>
+  <div id="tocTurnGlow" class="toc-turn-glow" aria-hidden="true"></div>
 
   <!-- ホイッスル：BOXを整列⇔ドームに切り替え -->
   <button id="whistleBtn" class="whistle-btn" type="button" aria-label="BOXを整列" aria-pressed="false">
@@ -1375,6 +1394,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var tocPanel = document.getElementById("tocPanel");
   var tocBody = document.getElementById("tocBody");
   var tocClose = document.getElementById("tocClose");
+  var tocTurnGlow = document.getElementById("tocTurnGlow");
   var pageStack = document.getElementById("pageStack");
   var pagePrev = document.getElementById("pagePrev");
   var pageNext = document.getElementById("pageNext");
@@ -1401,11 +1421,17 @@ document.addEventListener("DOMContentLoaded", function () {
   function turnTo(resolveTarget, arrive) {
     if (!isGrid || boxAnimating || pageFlipping) return;
     var target = resolveTarget();
-    if (target < firstCardPage || target >= pageEls.length) return;
+    if (target < firstCardPage || target >= pageEls.length) {
+      tocTurnGlow.classList.remove("is-active");
+      return;
+    }
     if (target === currentPage) {
+      tocTurnGlow.classList.remove("is-active");
       if (arrive) arrive();
       return;
     }
+    // 目次からの移動だけ。数ページ続けてめくる間も点灯し続ける。
+    tocTurnGlow.classList.add("is-active");
     flipPage(target > currentPage ? 1 : -1, function () { turnTo(resolveTarget, arrive); });
   }
 
@@ -1641,6 +1667,7 @@ document.addEventListener("DOMContentLoaded", function () {
       pageFlipping = false;
       syncPageSize();
       if (continueTurning && done) done();
+      else tocTurnGlow.classList.remove("is-active");
     };
   }
 
@@ -1800,6 +1827,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function exitGrid() {
+    tocTurnGlow.classList.remove("is-active");
     if (tocPanel.open) tocPanel.close();
     isGrid = false;
     whistleBtn.setAttribute("aria-pressed", "false");
