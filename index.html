@@ -504,7 +504,7 @@ body.is-grid .gyro-btn.is-visible {
   color: #fff;
 }
 
-/* ===== 整列モード（8件ずつのページ＋本めくり） ===== */
+/* ===== 整列モード（スマホ6件・PC8件のページ＋本めくり） ===== */
 .grid-view {
   position: fixed;
   inset: 0;
@@ -563,6 +563,61 @@ body.is-grid .grid-view.is-zooming {
     padding: 100px 48px 70px;
   }
 }
+
+/* 目次は番号付きページと同じ紙面、左上のタグからも開ける。 */
+.toc-tag {
+  position: absolute;
+  top: max(23px, env(safe-area-inset-top));
+  left: max(25px, env(safe-area-inset-left));
+  z-index: 7;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #222;
+  border-radius: 7px;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-size: .84rem;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.toc-front { display: block; }
+.toc-content { max-width: 900px; margin: 0 auto; color: #222; }
+.toc-content > h2 { margin: 0 0 4px; font-size: 1.75rem; }
+.toc-hint { margin: 0 0 20px; color: #555; font-size: .82rem; }
+.toc-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+.toc-group { min-width: 0; }
+.toc-group h3 { margin: 0 0 3px; border-bottom: 1px solid #222; font-size: .96rem; }
+.toc-group-button {
+  width: 100%; min-height: 44px; padding: 4px 2px;
+  border: 0; background: transparent; color: #222; font: inherit;
+  font-weight: 700; text-align: left; cursor: pointer;
+}
+.toc-group-button::after { content: " ›"; font-weight: 400; color: #666; }
+.toc-items { list-style: none; margin: 0; padding: 0; }
+.toc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid #e4e4e4;
+  background: transparent;
+  color: #222;
+  font: inherit;
+  font-size: .84rem;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.toc-item span + span { color: #555; font-size: .72rem; flex: none; }
+.toc-item:focus-visible, .toc-group-button:focus-visible, .toc-tag:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+@media (hover: hover) { .toc-item:hover, .toc-group-button:hover, .toc-tag:hover { background: #f4f4f4; } }
+@media (min-width: 768px) { .toc-groups { gap: 24px 40px; } }
+body.is-grid .grid-view .box-inner.toc-target { outline: 2px solid #222; outline-offset: -4px; }
 
 /* ===== めくり中だけ現れる「1枚の紙」 =====
    左右2枚継ぎで、根元と外側が時間差で曲がる＝紙のしなりを表現 */
@@ -812,7 +867,7 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="nazonazo">
         <a class="box-inner" href="https://ruto18.github.io/nazonazo/" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/nazonazo.jpg')">
           <span class="box-label">
             <h2>なっぞなっぞ</h2>
@@ -820,7 +875,7 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="sunlight-2d">
         <a class="box-inner" href="https://ha-ruto.itch.io/sunlight-game" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/sunlight-2d.jpg')">
           <span class="box-label">
             <h2>日照権争奪ゲーム(2D)</h2>
@@ -828,7 +883,7 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="sunlight-3d">
         <a class="box-inner" href="https://ha-ruto.itch.io/sunlight-game-3d-for-pc" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/sunlight-3d.jpg')">
           <span class="box-label">
             <h2>日照権争奪ゲーム(3D)</h2>
@@ -836,14 +891,14 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc-label="JAPANESE TRANSLATOR">
         <a class="box-inner" href="https://ruto18.github.io/translator/" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/translator.jpg')">
           <span class="box-label">
             <p>見たことある人ならわかるかもしれない記号の羅列を日本語に翻訳するサイト</p>
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="bonsai">
         <a class="box-inner" href="https://ruto18.github.io/chameleon-360-viewer/" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/bonsai.jpg')">
           <span class="box-label">
             <h2>同調の凡栽(ぼんさい)</h2>
@@ -867,7 +922,7 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="socrates">
         <a class="box-inner box-mobile-shot" href="https://ruto18.github.io/socrates-mirror/" target="_blank" rel="noopener" draggable="false">
           <img class="box-screenshot" src="img/socrates-mirror-mobile.jpg" alt="" draggable="false" width="390" height="664">
           <span class="box-label">
@@ -876,21 +931,21 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="note">
         <a class="box-inner" href="https://note.com/mushikingda" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/note.jpg')">
           <span class="box-label">
             <h2>note</h2>
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="instagram">
         <a class="box-inner" href="https://www.instagram.com/route_no8?igsh=MXFhbjV3MzgzZnczeg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener" draggable="false" style="background-image:url('img/instagram.jpg')">
           <span class="box-label">
             <h2>Instagram</h2>
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="x">
         <a class="box-inner box-mobile-shot" href="https://x.com/nikakeru_n" target="_blank" rel="noopener" draggable="false" style="background-color:#151619">
           <img class="box-screenshot" src="img/nikake-x.svg" alt="" draggable="false" width="560" height="560">
           <span class="box-label">
@@ -899,7 +954,7 @@ body.is-grid .grid-view .box-inner {
           </span>
         </a>
       </div>
-      <div class="box">
+      <div class="box" data-toc="suzuri">
         <a class="box-inner box-mobile-shot" href="https://suzuri.jp/senhikuyou" target="_blank" rel="noopener" draggable="false" style="background-color:#fff">
           <img class="box-screenshot" src="img/senhikuyou-suzuri.jpg" alt="" draggable="false" width="560" height="560">
           <span class="box-label">
@@ -912,9 +967,10 @@ body.is-grid .grid-view .box-inner {
     </div>
   </div>
 
-  <!-- 整列モード：BOXが8件ずつのページに分かれ、本のようにめくれる -->
+  <!-- 整列モード：BOXがスマホ6件・PC8件のページに分かれ、本のようにめくれる -->
   <div id="gridView" class="grid-view">
     <div id="pageStack" class="page-stack"></div>
+    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く">＜目次</button>
     <button id="pagePrev" class="page-arrow prev" type="button" aria-label="前のページ">&#8249;</button>
     <button id="pageNext" class="page-arrow next" type="button" aria-label="次のページ">&#8250;</button>
     <span id="pageIndicator" class="page-num">P1</span>
@@ -1013,8 +1069,11 @@ document.addEventListener("DOMContentLoaded", function () {
   var isGrid = false;
   var boxAnimating = false;
 
-  /* ===== ページ分割（8件ずつ）＋本めくり ===== */
-  var PAGE_SIZE = 8;
+  /* ===== ページ分割（スマホ6件・PC8件）＋本めくり ===== */
+  var phonePages = window.matchMedia("(max-width: 767px), (max-height: 600px) and (pointer: coarse)");
+  var pageSize = 0;
+  var firstCardPage = 1;
+  var tocTag = document.getElementById("tocTag");
   var pageStack = document.getElementById("pageStack");
   var pagePrev = document.getElementById("pagePrev");
   var pageNext = document.getElementById("pageNext");
@@ -1024,48 +1083,156 @@ document.addEventListener("DOMContentLoaded", function () {
   var pageFlipping = false;
   var domeOrderBoxes = null; // ドームでの並び順（戻すときに復元する）
 
-  function buildPages() {
-    var all = Array.prototype.slice.call(world.querySelectorAll(".box"));
-    domeOrderBoxes = all.slice();
+  function cardTitle(box) {
+    if (box.dataset.tocLabel) return box.dataset.tocLabel;
+    var heading = box.querySelector(".box-label h2");
+    return heading ? heading.textContent.trim() : box.querySelector(".box-label").textContent.trim();
+  }
 
-    // XとInstagramを最初のページの先頭に（X → Instagram の順）
-    var x = null, insta = null, rest = [];
-    all.forEach(function (b) {
-      var a = b.querySelector("a");
-      var href = a ? (a.getAttribute("href") || "") : "";
-      if (href.indexOf("x.com") !== -1) x = b;
-      else if (href.indexOf("instagram.com") !== -1) insta = b;
-      else rest.push(b);
+  var indexGroups = [
+    ["アカウント", ["x", "instagram", "note", "suzuri"]],
+    ["ゲーム", ["sunlight-2d", "sunlight-3d", "nazonazo"]],
+    ["創作", ["socrates", "bonsai"]],
+    ["ツール", null]
+  ];
+
+  function turnTo(resolveTarget, arrive) {
+    if (!isGrid || boxAnimating || pageFlipping) return;
+    var target = resolveTarget();
+    if (target < 0 || target >= pageEls.length) return;
+    if (target === currentPage) {
+      if (arrive) arrive();
+      return;
+    }
+    flipPage(target > currentPage ? 1 : -1, function () { turnTo(resolveTarget, arrive); });
+  }
+
+  function goToIndexCard(card) {
+    if (currentPage !== 0) return;
+    turnTo(function () {
+      return pageEls.findIndex(function (page) { return page.contains(card); });
+    }, function () {
+      var anchor = card.querySelector("a");
+      var previous = pageStack.querySelectorAll(".toc-target");
+      previous.forEach(function (a) { a.classList.remove("toc-target"); });
+      anchor.classList.add("toc-target");
+      anchor.focus({ preventScroll: true });
+      anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
+      setTimeout(function () { anchor.classList.remove("toc-target"); }, 1600);
     });
-    var ordered = [];
-    if (x) ordered.push(x);
-    if (insta) ordered.push(insta);
-    ordered = ordered.concat(rest); // 新しいBOXは常に最後尾
+  }
+
+  function groupCards(all) {
+    var seen = new Set();
+    var byKey = new Map();
+    all.forEach(function (card) { if (card.dataset.toc) byKey.set(card.dataset.toc, card); });
+    return indexGroups.map(function (spec) {
+      var entries = spec[1] ? spec[1].map(function (key) { return byKey.get(key); }).filter(Boolean)
+        : all.filter(function (card) { return !seen.has(card); });
+      entries.forEach(function (card) { seen.add(card); });
+      return { name: spec[0], entries: entries };
+    });
+  }
+
+  function buildContents(ordered, categorized) {
+    var page = document.createElement("div");
+    page.className = "page";
+    var front = document.createElement("div");
+    front.className = "page-front toc-front";
+    var content = document.createElement("div");
+    content.className = "toc-content";
+    var title = document.createElement("h2");
+    title.textContent = "目次";
+    var hint = document.createElement("p");
+    hint.className = "toc-hint";
+    hint.textContent = "見出しや項目を押すと、カードのページへ。";
+    var groups = document.createElement("div");
+    groups.className = "toc-groups";
+
+    categorized.forEach(function (group) {
+      var section = document.createElement("section");
+      section.className = "toc-group";
+      var heading = document.createElement("h3");
+      var jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "toc-group-button";
+      jump.textContent = group.name;
+      if (group.entries.length) jump.addEventListener("click", function () { goToIndexCard(group.entries[0]); });
+      else jump.disabled = true;
+      heading.appendChild(jump);
+      var entries = group.entries;
+      var list = document.createElement("ul");
+      list.className = "toc-items";
+      entries.forEach(function (card) {
+        var number = Math.floor(ordered.indexOf(card) / pageSize) + firstCardPage;
+        var li = document.createElement("li");
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "toc-item";
+        var name = document.createElement("span");
+        name.textContent = { x: "X", suzuri: "SUZURI" }[card.dataset.toc] || cardTitle(card);
+        var folio = document.createElement("span");
+        folio.textContent = "P" + number;
+        button.append(name, folio);
+        button.addEventListener("click", function () { goToIndexCard(card); });
+        li.appendChild(button);
+        list.appendChild(li);
+      });
+      section.append(heading, list);
+      groups.appendChild(section);
+    });
+    content.append(title, hint, groups);
+    front.appendChild(content);
+    page.appendChild(front);
+    return page;
+  }
+
+  function buildPages(preserve) {
+    var previous = preserve && pageEls[currentPage] ? pageEls[currentPage].querySelector(".box") : null;
+    var wasContents = preserve && currentPage === 0;
+    var all = preserve ? domeOrderBoxes.slice() : Array.prototype.slice.call(world.querySelectorAll(".box"));
+    if (!preserve) domeOrderBoxes = all.slice();
+    pageSize = phonePages.matches ? 6 : 8;
+
+    // 目次と同じ分類順で整列。ドームに戻るときは元の順番を保つ。
+    var categorized = groupCards(all);
+    var ordered = categorized.reduce(function (cards, group) { return cards.concat(group.entries); }, []);
 
     pageStack.innerHTML = "";
-    pageEls = [];
-    for (var i = 0; i < ordered.length; i += PAGE_SIZE) {
+    var contents = buildContents(ordered, categorized);
+    pageStack.appendChild(contents);
+    pageEls = [contents];
+    for (var i = 0; i < ordered.length; i += pageSize) {
       var pg = document.createElement("div");
       pg.className = "page";
       var front = document.createElement("div");
       front.className = "page-front";
-      for (var j = i; j < Math.min(i + PAGE_SIZE, ordered.length); j++) {
+      for (var j = i; j < Math.min(i + pageSize, ordered.length); j++) {
         front.appendChild(ordered[j]);
       }
       pg.appendChild(front);
       pageStack.appendChild(pg);
       pageEls.push(pg);
     }
-    currentPage = 0;
+    var previousIndex = previous ? ordered.indexOf(previous) : -1;
+    currentPage = wasContents ? 0 : previousIndex >= 0 ? Math.floor(previousIndex / pageSize) + firstCardPage : firstCardPage;
     updatePageState();
   }
+
+  function syncPageSize() {
+    if (isGrid && !boxAnimating && !pageFlipping && (phonePages.matches ? 6 : 8) !== pageSize) buildPages(true);
+  }
+  if (phonePages.addEventListener) phonePages.addEventListener("change", syncPageSize);
+  else phonePages.addListener(syncPageSize);
 
   function updatePageState() {
     pageEls.forEach(function (pg, i) {
       pg.style.zIndex = (i === currentPage) ? 2 : 1;
       pg.style.visibility = (i === currentPage) ? "" : "hidden";
     });
-    pageIndicator.textContent = "P" + (currentPage + 1);
+    pageIndicator.textContent = currentPage === 0 ? "目次" : "P" + currentPage;
+    tocTag.hidden = currentPage === 0;
+    pagePrev.setAttribute("aria-label", currentPage === firstCardPage ? "目次へ" : "前のページ");
     pagePrev.disabled = currentPage === 0;
     pageNext.disabled = currentPage >= pageEls.length - 1;
   }
@@ -1140,8 +1307,8 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (e) {}
   }
 
-  function flipPage(dir) {
-    if (pageFlipping) return;
+  function flipPage(dir, done) {
+    if (!isGrid || boxAnimating || pageFlipping) return;
     var target = currentPage + dir;
     if (target < 0 || target >= pageEls.length) return;
     pageFlipping = true;
@@ -1166,15 +1333,26 @@ document.addEventListener("DOMContentLoaded", function () {
       currentPage = target;
       updatePageState();
       pageFlipping = false;
+      syncPageSize();
+      if (done) done();
     }, 1200);
   }
 
+  tocTag.addEventListener("click", function () {
+    turnTo(function () { return 0; });
+  });
   pagePrev.addEventListener("click", function () { flipPage(-1); });
   pageNext.addEventListener("click", function () { flipPage(1); });
 
   /* 指の横スライドでページをめくる（スマホ） */
   var swipeStartX = null;
   var swipeStartY = null;
+  var swipeEnd = -Infinity;
+  gridView.addEventListener("click", function (e) {
+    if (performance.now() - swipeEnd > 350 || e.detail === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
 
   gridView.addEventListener("pointerdown", function (e) {
     swipeStartX = e.clientX;
@@ -1188,6 +1366,7 @@ document.addEventListener("DOMContentLoaded", function () {
     swipeStartX = null;
     // 横方向に大きく動いたときだけめくる（縦スクロールとは区別）
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      swipeEnd = performance.now();
       flipPage(dx < 0 ? 1 : -1);
     }
   });
@@ -1200,7 +1379,7 @@ document.addEventListener("DOMContentLoaded", function () {
     isGrid = true;
     if (gyroWanted && !gyroActive) disableGyro();
     whistleBtn.setAttribute("aria-pressed", "true");
-    // BOXをドーム(#world)から8件ずつのページへ振り分ける
+    // BOXをドーム(#world)からスマホ6件・PC8件のページへ振り分ける
     buildPages();
     document.body.classList.add("is-grid");
     panorama.setActive(false);
@@ -1297,6 +1476,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       if (!toGrid) layout(); // 浮遊アニメの時差などを復元
       boxAnimating = false;
+      syncPageSize();
     }, totalMs);
   }
 
@@ -1319,7 +1499,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   whistleBtn.addEventListener("click", function () {
-    if (boxAnimating) return;
+    if (boxAnimating || pageFlipping) return;
     if (isGrid) {
       blowWhistle(2); // ピピッ → 白転してドームへ
       exitGridCinematic();
