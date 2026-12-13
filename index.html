@@ -966,6 +966,7 @@ body.is-grid .grid-view .box-inner.toc-target { outline: 2px solid #222; outline
   cursor: pointer;
 }
 
+.page-arrow[hidden] { display: none; }
 .page-arrow.prev { left: 4px; }
 .page-arrow.next { right: 4px; }
 
@@ -1215,7 +1216,7 @@ body.is-grid .grid-view .box-inner {
   <div id="gridView" class="grid-view">
     <div id="pageStack" class="page-stack"></div>
     <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel">目次</button>
-    <button id="pagePrev" class="page-arrow prev" type="button" aria-label="前のページ">&#8249;</button>
+    <button id="pagePrev" class="page-arrow prev" type="button" aria-label="前のページ" hidden disabled>&#8249;</button>
     <button id="pageNext" class="page-arrow next" type="button" aria-label="次のページ">&#8250;</button>
     <span id="pageIndicator" class="page-num">P1</span>
     <dialog id="tocPanel" class="toc-panel" aria-labelledby="tocTitle">
@@ -1571,8 +1572,7 @@ document.addEventListener("DOMContentLoaded", function () {
       pg.style.visibility = (i === currentPage) ? "" : "hidden";
     });
     pageIndicator.textContent = "P" + currentPage;
-    pagePrev.setAttribute("aria-label", currentPage === firstCardPage ? "目次へ" : "前のページ");
-    pagePrev.disabled = false;
+    pagePrev.hidden = pagePrev.disabled = currentPage <= firstCardPage;
     pageNext.disabled = currentPage >= pageEls.length - 1;
   }
 
@@ -1739,8 +1739,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   window.addEventListener("resize", updateContentsProjection);
   function goBackFromGrid() {
-    if (currentPage === firstCardPage) openContents();
-    else flipPage(-1);
+    if (currentPage > firstCardPage) flipPage(-1);
   }
   tocTag.addEventListener("click", openContents);
   function closeContents(animate) {
