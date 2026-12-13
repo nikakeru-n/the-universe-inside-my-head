@@ -1436,19 +1436,28 @@ document.addEventListener("DOMContentLoaded", function () {
     flipPage(target > currentPage ? 1 : -1, function () { turnTo(resolveTarget, arrive); });
   }
 
+  var pendingContentsSelection = null;
+
   function goToIndexCard(card) {
-    if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
-    closeContents(false, "select");
-    turnTo(function () {
-      return pageEls.findIndex(function (page) { return page && page.contains(card); });
-    }, function () {
-      var anchor = card.querySelector("a");
-      var previous = pageStack.querySelectorAll(".toc-target");
-      previous.forEach(function (a) { a.classList.remove("toc-target"); });
-      anchor.classList.add("toc-target");
-      anchor.focus({ preventScroll: true });
-      anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
-      setTimeout(function () { anchor.classList.remove("toc-target"); }, 1600);
+    if (!tocPanel.open || tocPanel.classList.contains("is-cutting") || pendingContentsSelection) return;
+    var selection = {};
+    pendingContentsSelection = selection;
+    playContentsSound("select", function () {
+      if (pendingContentsSelection !== selection) return;
+      pendingContentsSelection = null;
+      if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
+      tocPanel.close();
+      turnTo(function () {
+        return pageEls.findIndex(function (page) { return page && page.contains(card); });
+      }, function () {
+        var anchor = card.querySelector("a");
+        var previous = pageStack.querySelectorAll(".toc-target");
+        previous.forEach(function (a) { a.classList.remove("toc-target"); });
+        anchor.classList.add("toc-target");
+        anchor.focus({ preventScroll: true });
+        anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
+        setTimeout(function () { anchor.classList.remove("toc-target"); }, 1600);
+      });
     });
   }
 
@@ -1734,9 +1743,10 @@ document.addEventListener("DOMContentLoaded", function () {
     else flipPage(-1);
   }
   tocTag.addEventListener("click", openContents);
-  function closeContents(animate, cue) {
+  function closeContents(animate) {
     if (!tocPanel.open || tocPanel.classList.contains("is-cutting")) return;
-    playContentsSound(cue || "close");
+    pendingContentsSelection = null;
+    playContentsSound("close");
     if (!animate || tocReducedMotion.matches) {
       tocPanel.close();
       return;
@@ -1961,8 +1971,12 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   window.addEventListener("focus", resetSiteAudio);
 
-  function playSiteCue(name) {
-    if (document.hidden) return;
+  function playSiteCue(name, onFinished) {
+    var finish = onFinished;
+    if (document.hidden) {
+      if (finish) finish();
+      return;
+    }
     try {
       var clip = cuePlayers[name];
       if (!clip || clip.error) {
@@ -1973,18 +1987,41 @@ document.addEventListener("DOMContentLoaded", function () {
       var request = (cueRequests.get(clip) || 0) + 1;
       cueRequests.set(clip, request);
       try { if (clip.currentTime) clip.currentTime = 0; } catch (e) {}
+      if (onFinished) {
+        var finishEvents = ["ended", "error", "emptied", "pause"];
+        var fallback;
+        finish = function () {
+          if (!onFinished) return;
+          var callback = onFinished;
+          onFinished = null;
+          clearTimeout(fallback);
+          finishEvents.forEach(function (type) { clip.removeEventListener(type, finish); });
+          callback();
+        };
+        finishEvents.forEach(function (type) { clip.addEventListener(type, finish); });
+        // Keep navigation available if the browser never starts the short cue.
+        fallback = setTimeout(function () {
+          if (clip.paused || clip.ended || clip.currentTime === 0) {
+            clip.pause();
+            finish();
+          }
+        }, 900);
+      }
       // Start within the trusted tap, not a resume/fetch callback.
       var playing = clip.play();
       if (playing && playing.catch) playing.catch(function () {
         if (cuePlayers[name] === clip && cueRequests.get(clip) === request) delete cuePlayers[name];
+        if (finish) finish();
       });
-    } catch (e) {}
+    } catch (e) {
+      if (finish) finish();
+    }
   }
 
-  function playContentsSound(name) {
+  function playContentsSound(name, onFinished) {
     if (activeContentsCue) pauseSiteCue(activeContentsCue);
     activeContentsCue = name;
-    playSiteCue(name);
+    playSiteCue(name, onFinished);
   }
 
   function blowWhistle(times) {
