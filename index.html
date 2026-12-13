@@ -1134,7 +1134,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  function buildContents(ordered, categorized) {
+  function buildContents(pageForCard, categorized) {
     var page = document.createElement("div");
     page.className = "page";
     var front = document.createElement("div");
@@ -1164,7 +1164,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var list = document.createElement("ul");
       list.className = "toc-items";
       entries.forEach(function (card) {
-        var number = Math.floor(ordered.indexOf(card) / pageSize) + firstCardPage;
+        var number = pageForCard.get(card);
         var li = document.createElement("li");
         var button = document.createElement("button");
         button.type = "button";
@@ -1196,26 +1196,34 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 目次と同じ分類順で整列。ドームに戻るときは元の順番を保つ。
     var categorized = groupCards(all);
-    var ordered = categorized.reduce(function (cards, group) { return cards.concat(group.entries); }, []);
+    // 分類ごとに新しいページを開始し、上限を超えたら同じ分類だけ次へ。
+    var numberedPages = [];
+    var pageForCard = new Map();
+    categorized.forEach(function (group) {
+      for (var i = 0; i < group.entries.length; i += pageSize) {
+        var cards = group.entries.slice(i, i + pageSize);
+        var number = numberedPages.length + firstCardPage;
+        cards.forEach(function (card) { pageForCard.set(card, number); });
+        numberedPages.push({ title: group.name, number: number, cards: cards });
+      }
+    });
 
     pageStack.innerHTML = "";
-    var contents = buildContents(ordered, categorized);
+    var contents = buildContents(pageForCard, categorized);
     pageStack.appendChild(contents);
     pageEls = [contents];
-    for (var i = 0; i < ordered.length; i += pageSize) {
+    numberedPages.forEach(function (page) {
       var pg = document.createElement("div");
       pg.className = "page";
       var front = document.createElement("div");
       front.className = "page-front";
-      for (var j = i; j < Math.min(i + pageSize, ordered.length); j++) {
-        front.appendChild(ordered[j]);
-      }
+      front.setAttribute("aria-label", "P" + page.number + " " + page.title);
+      page.cards.forEach(function (card) { front.appendChild(card); });
       pg.appendChild(front);
       pageStack.appendChild(pg);
       pageEls.push(pg);
-    }
-    var previousIndex = previous ? ordered.indexOf(previous) : -1;
-    currentPage = wasContents ? 0 : previousIndex >= 0 ? Math.floor(previousIndex / pageSize) + firstCardPage : firstCardPage;
+    });
+    currentPage = wasContents ? 0 : (pageForCard.get(previous) || firstCardPage);
     updatePageState();
   }
 
