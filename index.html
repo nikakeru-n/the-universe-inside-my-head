@@ -1725,6 +1725,7 @@ document.addEventListener("DOMContentLoaded", function () {
     positionContentsPanel(tocTag.getBoundingClientRect());
     tocPanel.showModal();
     playContentsSound("open");
+    prepareContentsSelection();
     updateContentsProjection();
   }
   var tocCutTimer = 0;
@@ -1952,6 +1953,20 @@ document.addEventListener("DOMContentLoaded", function () {
     if (clip) clip.pause();
   }
 
+  function makeSiteCue(name) {
+    var clip = new Audio();
+    clip.preload = "auto";
+    clip.src = cueFiles[name];
+    cuePlayers[name] = clip;
+    return clip;
+  }
+
+  function prepareContentsSelection() {
+    // Preload a fresh, single-use cue per menu opening; never rewind a clip
+    // that is already reaching its end or processing an old pause event.
+    if (!document.hidden) makeSiteCue("select");
+  }
+
   function resetSiteAudio() {
     var old = cuePlayers;
     cuePlayers = Object.create(null);
@@ -1963,12 +1978,15 @@ document.addEventListener("DOMContentLoaded", function () {
       clip.load();
     });
   }
-  document.addEventListener("visibilitychange", resetSiteAudio);
+  function refreshSiteAudio() {
+    resetSiteAudio();
+    if (!document.hidden && tocPanel.open) prepareContentsSelection();
+  }
+  document.addEventListener("visibilitychange", refreshSiteAudio);
   window.addEventListener("pagehide", resetSiteAudio);
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted) resetSiteAudio();
+    if (e.persisted) refreshSiteAudio();
   });
-  window.addEventListener("focus", resetSiteAudio);
 
   function playSiteCue(name, onFinished) {
     var finish = onFinished;
@@ -1978,16 +1996,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     try {
       var clip = cuePlayers[name];
-      if (!clip || clip.error) {
-        clip = new Audio(cueFiles[name]);
-        clip.preload = "auto";
-        cuePlayers[name] = clip;
-      }
+      if (!clip || clip.error) clip = makeSiteCue(name);
       var request = (cueRequests.get(clip) || 0) + 1;
       cueRequests.set(clip, request);
       try { if (clip.currentTime) clip.currentTime = 0; } catch (e) {}
       if (onFinished) {
-        var finishEvents = ["ended", "error", "emptied", "pause"];
+        var finishEvents = ["ended", "error", "emptied"];
         var fallback;
         finish = function () {
           if (!onFinished) return;
@@ -1995,16 +2009,16 @@ document.addEventListener("DOMContentLoaded", function () {
           onFinished = null;
           clearTimeout(fallback);
           finishEvents.forEach(function (type) { clip.removeEventListener(type, finish); });
+          if (name === "select" && cuePlayers[name] === clip) delete cuePlayers[name];
           callback();
         };
         finishEvents.forEach(function (type) { clip.addEventListener(type, finish); });
-        // Keep navigation available if the browser never starts the short cue.
+        // Keep navigation available if playback stalls. A normal selection cue
+        // is much shorter and completes through its own ended event.
         fallback = setTimeout(function () {
-          if (clip.paused || clip.ended || clip.currentTime === 0) {
-            clip.pause();
-            finish();
-          }
-        }, 900);
+          clip.pause();
+          finish();
+        }, 1600);
       }
       // Start within the trusted tap, not a resume/fetch callback.
       var playing = clip.play();
