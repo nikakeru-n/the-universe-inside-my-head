@@ -571,13 +571,15 @@ body.is-grid .grid-view.is-zooming {
   left: max(25px, env(safe-area-inset-left));
   z-index: 7;
   min-height: 44px;
-  padding: 0 13px;
-  border: 1px solid #222;
-  border-radius: 7px;
-  background: #fff;
-  color: #222;
-  font: inherit;
-  font-size: .84rem;
+  padding: 0 14px;
+  border: 1px solid #267a91;
+  border-top-color: #64c8d8;
+  border-radius: 4px 10px 4px 4px;
+  background: linear-gradient(140deg, #173747, #101b2b 80%);
+  color: #dcfbff;
+  box-shadow: inset 2px 0 #55deed, inset -1px -1px #ea5dae64, 0 0 10px #4bd4e456;
+  font: 600 .84rem / 1 ui-monospace, monospace;
+  letter-spacing: .13em;
   cursor: pointer;
   touch-action: pan-y;
 }
@@ -586,8 +588,7 @@ body.is-grid .grid-view.is-zooming {
   max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
   margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
   background-color: rgba(8, 13, 27, .79);
-  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAADFBMVEUAAACi9P8AAAD/Za6B0OicAAAABHRSTlMAIUgh/tWfHgAAAeBJREFUeNodUU1rU0EUPTNzq/OaUO5LXjRIF/NCoFm08AIiXd58FJ/iIosKLrtw4VLEhctpmkIUF8/gDyi66bI/IYUK4qqCP0Dcu/AfeF8Ghpm595x7zr0DgNgRGCmAzF53SwG9Qb14SQjS7Jc9hy4DsuyMPsIKnmPnNtPTV8TgeXgRz+MvJqucKpw8IsPSwGuUpfjWUB6kGN+BuOOILQIiDDADfrdVunelVWwj6nXmVaLO/dRHX+A06ND5Y2W3j1ea8m1ppoVDdaSg+SrK4JNraiGEqS+J10AqHo7hQ0wcxdNTUEQHRkVZi2F6CLtCTnEOjIF3t3QQNJzCXETxjUw2XZ/rPrzBjGozwrB9IldAmtCIlw+EFnanyrL/ukmGvpUExg3hY/frMfI2bqhuBHYBagFP1xw2w8Se9tO+PIPlym8CI1DIl2rc417t8oQbj2sV5u3PpuboT2BQpdSQA6NGVB7GQ4K7VjYWxSoUBkdv82GB5kMYO92yc6sgTIzge0XEalmNu/dk/yr9GbjPHtsBa4MCicdE0RH3kwHseECExY5w6Km5u/tPLsvIo3puY86Blz5KuVebAMvZ6eyqlSGMM6B9UVmvFG+/pAYmbRozQVXDyP4w9UwTtuFbjoq1nf/FGFTGFkaABgAAAABJRU5ErkJggg=="),
-    repeating-linear-gradient(0deg, #00000029 0 1px, transparent 1px 4px),
+  background-image: repeating-linear-gradient(0deg, #00000029 0 1px, transparent 1px 4px),
     linear-gradient(122deg, #2fe4ec22, transparent 45%, #d9299d20);
   color: #f0fbff; color-scheme: dark; border: 1px solid #7be0ed; border-radius: 12px;
   box-shadow: -2px -1px 0 #4effe881, 2px 2px 0 #ff60bf88, 0 24px 68px #08122080, inset 0 0 22px #59e3ff29;
@@ -600,6 +601,29 @@ body.is-grid .grid-view.is-zooming {
   to { opacity: 1; transform: none; }
 }
 .toc-shell { position: relative; overflow: hidden; padding: 16px clamp(15px, 4vw, 31px) 20px; }
+/* 48pxの粒を再利用。模様の再描画はせず、開いている間だけ少しずつ移動。 */
+.toc-shell::after {
+  content: ""; position: absolute; inset: -5px; pointer-events: none; z-index: 0;
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAADFBMVEUAAACi9P8AAAD/Za6B0OicAAAABHRSTlMAIUgh/tWfHgAAAeBJREFUeNodUU1rU0EUPTNzq/OaUO5LXjRIF/NCoFm08AIiXd58FJ/iIosKLrtw4VLEhctpmkIUF8/gDyi66bI/IYUK4qqCP0Dcu/AfeF8Ghpm595x7zr0DgNgRGCmAzF53SwG9Qb14SQjS7Jc9hy4DsuyMPsIKnmPnNtPTV8TgeXgRz+MvJqucKpw8IsPSwGuUpfjWUB6kGN+BuOOILQIiDDADfrdVunelVWwj6nXmVaLO/dRHX+A06ND5Y2W3j1ea8m1ppoVDdaSg+SrK4JNraiGEqS+J10AqHo7hQ0wcxdNTUEQHRkVZi2F6CLtCTnEOjIF3t3QQNJzCXETxjUw2XZ/rPrzBjGozwrB9IldAmtCIlw+EFnanyrL/ukmGvpUExg3hY/frMfI2bqhuBHYBagFP1xw2w8Se9tO+PIPlym8CI1DIl2rc417t8oQbj2sV5u3PpuboT2BQpdSQA6NGVB7GQ4K7VjYWxSoUBkdv82GB5kMYO92yc6sgTIzge0XEalmNu/dk/yr9GbjPHtsBa4MCicdE0RH3kwHseECExY5w6Km5u/tPLsvIo3puY86Blz5KuVebAMvZ6eyqlSGMM6B9UVmvFG+/pAYmbRozQVXDyP4w9UwTtuFbjoq1nf/FGFTGFkaABgAAAABJRU5ErkJggg==") repeat;
+  opacity: .7;
+}
+.toc-panel[open] .toc-shell::after { animation: signal-grain 1.6s steps(1, end) infinite; }
+@keyframes signal-grain {
+  0%, 100% { transform: translate(0, 0); }
+  12.5% { transform: translate(-2px, 1px); }
+  25% { transform: translate(1px, -3px); }
+  37.5% { transform: translate(-1px, 3px); }
+  50% { transform: translate(3px, 0); }
+  62.5% { transform: translate(-3px, -2px); }
+  75% { transform: translate(2px, 2px); }
+  87.5% { transform: translate(0, -2px); }
+}
+.toc-shell::before { z-index: 1; }
+.toc-content, .toc-signal { position: relative; z-index: 2; }
+.toc-close { z-index: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .toc-panel[open] .toc-shell::after { animation: none; }
+}
 .toc-shell::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(transparent 44%, #62f4ff00 47%, #58f1ff29 49%, #aafcff5c 50%, #ff6ac047 50.5%, transparent 54%);
@@ -668,7 +692,7 @@ body.is-grid .grid-view.is-zooming {
 .toc-panel button:focus-visible { outline: 2px solid #aaf1ff; outline-offset: -2px; }
 @media (hover: hover) {
   .toc-panel button:hover { background: #55e4ff2a; }
-  .toc-tag:hover { background: #f4f4f4; }
+  .toc-tag:hover { background: #23495a; }
 }
 @media (min-width: 768px) { .toc-groups { gap: 24px 40px; } }
 body.is-grid .grid-view .box-inner.toc-target { outline: 2px solid #222; outline-offset: -4px; }
@@ -1024,7 +1048,7 @@ body.is-grid .grid-view .box-inner {
   <!-- 整列モード：BOXがスマホ6件・PC8件のページに分かれ、本のようにめくれる -->
   <div id="gridView" class="grid-view">
     <div id="pageStack" class="page-stack"></div>
-    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel">＜目次</button>
+    <button id="tocTag" class="toc-tag" type="button" aria-label="目次を開く" aria-haspopup="dialog" aria-controls="tocPanel">目次</button>
     <button id="pagePrev" class="page-arrow prev" type="button" aria-label="前のページ">&#8249;</button>
     <button id="pageNext" class="page-arrow next" type="button" aria-label="次のページ">&#8250;</button>
     <span id="pageIndicator" class="page-num">P1</span>
