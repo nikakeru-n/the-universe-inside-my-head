@@ -571,18 +571,29 @@ body.is-grid .grid-view.is-zooming {
   left: max(25px, env(safe-area-inset-left));
   z-index: 7;
   min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid #267a91;
-  border-top-color: #64c8d8;
-  border-radius: 4px 10px 4px 4px;
-  background: linear-gradient(140deg, #173747, #101b2b 80%);
-  color: #dcfbff;
-  box-shadow: inset 2px 0 #55deed, inset -1px -1px #ea5dae64, 0 0 10px #4bd4e456;
-  font: 600 .84rem / 1 ui-monospace, monospace;
+  padding: 0 15px;
+  border: 1px solid #277f92af;
+  border-top-color: #33b6cb;
+  border-right-color: #8368adbd;
+  border-radius: 3px 11px 3px 8px;
+  background-color: #e7faff37;
+  background-image: repeating-linear-gradient(0deg, #20a7c010 0 1px, transparent 1px 4px),
+    linear-gradient(128deg, #76f5ff64, #e5fdff24 51%, #ff72cb40);
+  color: #0d4054;
+  text-shadow: 1px 0 #ee63c365, -1px 0 #00c6e468;
+  box-shadow: -1px -1px 0 #5cecffb2, 1px 2px 0 #d66eb285, 0 0 12px #4bd4e456;
+  font: 700 .85rem / 1 ui-monospace, monospace;
   letter-spacing: .13em;
   cursor: pointer;
   touch-action: pan-y;
 }
+.toc-tag::before, .toc-tag::after {
+  content: ""; position: absolute; width: 9px; height: 8px; pointer-events: none;
+}
+.toc-tag::before { top: 3px; left: 3px; border-top: 1px solid #16849d; border-left: 1px solid #16849d; }
+.toc-tag::after { right: 3px; bottom: 3px; border-right: 1px solid #a6508d; border-bottom: 1px solid #a6508d; }
+.toc-tag:active { box-shadow: -1px -1px 0 #5cecff, 2px 1px 0 #e15fa9, 0 0 15px #42d9ee8c; }
+
 .toc-panel {
   width: min(680px, calc(100vw - 28px)); max-width: none;
   max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
@@ -737,7 +748,7 @@ body.is-grid .grid-view.is-zooming {
 .toc-panel button:focus-visible { outline: 2px solid #aaf1ff; outline-offset: -2px; }
 @media (hover: hover) {
   .toc-panel button:hover { background: #55e4ff2a; }
-  .toc-tag:hover { background: #23495a; }
+  .toc-tag:hover { background-color: #b0f1fa5e; }
 }
 @media (min-width: 768px) { .toc-groups { gap: 24px 40px; } }
 body.is-grid .grid-view .box-inner.toc-target { outline: 2px solid #222; outline-offset: -4px; }
