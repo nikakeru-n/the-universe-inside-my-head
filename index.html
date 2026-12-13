@@ -1362,6 +1362,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function turnOff() {
+    flipAudio.pause();
     if (isGrid) exitGrid(true); // 整列中なら無音でドームへ戻す
     sunToggle.textContent = "OFF";
     sunToggle.setAttribute("aria-pressed", "false");
@@ -1601,29 +1602,7 @@ document.addEventListener("DOMContentLoaded", function () {
   flipAudio.volume = 1;
   flipAudio.load();
 
-  /* iOSなどは最初のユーザー操作の中で一度再生しないと以降鳴らないため、
-     初回タップ時に無音で鳴らして再生を解禁しておく */
-  var flipAudioUnlocked = false;
-  function unlockFlipAudio() {
-    if (flipAudioUnlocked) return;
-    flipAudioUnlocked = true;
-    var v = flipAudio.volume;
-    flipAudio.volume = 0;
-    var p = flipAudio.play();
-    if (p && p.then) {
-      p.then(function () {
-        flipAudio.pause();
-        flipAudio.currentTime = 0;
-        flipAudio.volume = v;
-      }).catch(function () {
-        flipAudio.volume = v;
-      });
-    } else {
-      flipAudio.volume = v;
-    }
-  }
-  document.addEventListener("pointerdown", unlockFlipAudio, { once: true });
-
+  // Start playback only from an actual page turn; iOS may ignore element volume.
   function playFlipSound() {
     try {
       flipAudio.currentTime = 0;
@@ -2015,6 +1994,40 @@ document.addEventListener("DOMContentLoaded", function () {
   /* ホイッスルの音（Web Audio）。審判の豆笛らしく
      3kHz帯の芯＋豆のコロコロ振動（振幅変調）＋息のノイズで合成 */
   var audioCtx = null;
+  function releaseSiteAudio() {
+    tocSoundSource = null;
+    var old = audioCtx;
+    audioCtx = null;
+    if (old && old.state !== "closed") {
+      try { old.close().catch(function () {}); } catch (e) {}
+    }
+  }
+  function onSiteAudioBackground() {
+    flipAudio.pause();
+    releaseSiteAudio();
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) onSiteAudioBackground();
+  });
+  window.addEventListener("pagehide", onSiteAudioBackground);
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) onSiteAudioBackground();
+  });
+  window.addEventListener("blur", onSiteAudioBackground);
+
+  function siteAudioForTap() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    // Safari can leave a context interrupted after leaving the page.
+    if (audioCtx && (audioCtx.state === "closed" || audioCtx.state === "interrupted")) releaseSiteAudio();
+    var ctx = audioCtx || (audioCtx = new Ctx());
+    if (ctx.state !== "running") {
+      ctx.resume().catch(function () {
+        if (audioCtx === ctx && ctx.state !== "running") releaseSiteAudio();
+      });
+    }
+    return ctx;
+  }
 
   function tweet(ctx, start, dur) {
     var master = ctx.createGain();
@@ -2073,7 +2086,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // Same envelopes and harmonics as the selected preview sounds (open 1 / close 3).
-  var tocSounds = [], tocSoundSerial = 0, tocSoundSource;
+  var tocSounds = [], tocSoundSource;
   function contentsSound(ctx, opening) {
     var index = opening ? 0 : 1;
     if (tocSounds[index]) return tocSounds[index];
@@ -2112,49 +2125,36 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   function playContentsSound(opening) {
     try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
-      var ctx = audioCtx, serial = ++tocSoundSerial;
-      function play() {
-        if (serial !== tocSoundSerial) return;
-        if (tocSoundSource) tocSoundSource.stop(ctx.currentTime);
-        var source = ctx.createBufferSource(), volume = ctx.createGain();
-        source.buffer = contentsSound(ctx, opening);
-        volume.gain.value = .46;
-        source.connect(volume);
-        volume.connect(ctx.destination);
-        tocSoundSource = source;
-        source.onended = function () {
-          source.disconnect(); volume.disconnect();
-          if (tocSoundSource === source) tocSoundSource = null;
-        };
-        source.start();
-      }
-      if (ctx.state === "running") play();
-      else ctx.resume().then(play).catch(function () {});
+      var ctx = siteAudioForTap();
+      if (!ctx) return;
+      if (tocSoundSource) tocSoundSource.stop(ctx.currentTime);
+      var source = ctx.createBufferSource(), volume = ctx.createGain();
+      source.buffer = contentsSound(ctx, opening);
+      volume.gain.value = .46;
+      source.connect(volume);
+      volume.connect(ctx.destination);
+      tocSoundSource = source;
+      source.onended = function () {
+        source.disconnect(); volume.disconnect();
+        if (tocSoundSource === source) tocSoundSource = null;
+      };
+      source.start();
     } catch (e) {}
   }
 
   function blowWhistle(times) {
     try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
-      var ctx = audioCtx;
-      function play() {
-        var t0 = ctx.currentTime + 0.02;
-        if (times === 1) {
-          tweet(ctx, t0, 0.3);             // ピーッ
-        } else {
-          for (var i = 0; i < times; i++) {
-            tweet(ctx, t0 + i * 0.17, 0.12); // ピッピッ
-          }
+      var ctx = siteAudioForTap();
+      if (!ctx) return;
+      // Queue the cue in the tap handler, even if resume has not resolved yet.
+      var t0 = ctx.currentTime + 0.02;
+      if (times === 1) {
+        tweet(ctx, t0, 0.3);             // ピーッ
+      } else {
+        for (var i = 0; i < times; i++) {
+          tweet(ctx, t0 + i * 0.17, 0.12); // ピッピッ
         }
       }
-      // Safariで中断されたときも、タップ内で音を再開してから鳴らす。
-      if (ctx.state === "running") play();
-      else ctx.resume().then(play).catch(function () {});
     } catch (e) {}
   }
 
