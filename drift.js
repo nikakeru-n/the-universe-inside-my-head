@@ -281,10 +281,11 @@
     const curve = new Float64Array(193), along = new Float64Array(193), depth = new Float64Array(193);
     const corners = [[-1, 1], [-1, -1], [1, 1], [1, -1]];
     let active = false, frame = 0, since = null, elapsed = 0;
+    let pageAway = false;
     let pitch = 0, yaw = 0, gyroBasis = null, dirty = true, lastDraw = -Infinity;
 
     function schedule() {
-      if (!frame && active && !document.hidden && !gl.isContextLost()) {
+      if (!frame && active && !pageAway && !document.hidden && !gl.isContextLost()) {
         frame = requestAnimationFrame(draw);
       }
     }
@@ -377,8 +378,9 @@
 
     function draw(t) {
       frame = 0;
-      if (!active || document.hidden || gl.isContextLost()) return;
-      if (!dirty && t - lastDraw < 1000 / 30 - 2) {
+      if (!active || pageAway || document.hidden || gl.isContextLost()) return;
+      // Also cap drawing while the view moves; CSS cards still respond immediately.
+      if (t - lastDraw < 1000 / 30 - 2) {
         schedule();
         return;
       }
@@ -395,13 +397,21 @@
       const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
       const m = gyroBasis || [cy,0,sy,sp*sy,cp,-sp*cy,-cp*sy,sp,cp*cy];
       const sx = 2 * perspective / width, syScreen = -2 * perspective / height;
-      if (!reduced.matches) for (const sprite of animated) uploadVideo(sprite);
+
       const sorted = objects.filter(sprite => sprite.texture || sprite.videoTexture)
         .map(sprite => {
+          const pose = sprite.paper ? paperState(sprite.paper, seconds) : state(sprite.config, seconds);
+          if (sprite.video && !reduced.matches) {
+            const cosLat = Math.cos(pose.la);
+            const front = -(m[6] * cosLat * Math.sin(pose.lo) - m[7] * Math.sin(pose.la)
+              - m[8] * cosLat * Math.cos(pose.lo));
+            // Skip uploads when the framed clip is well behind the camera.
+            if (front < -0.3) return null;
+            uploadVideo(sprite);
+          }
           const packed = !reduced.matches && Boolean(sprite.videoTexture);
-          return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video),
-          ...(sprite.paper ? paperState(sprite.paper, seconds) : state(sprite.config, seconds)) };
-        }).filter(sprite => sprite.texture)
+          return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video), ...pose };
+        }).filter(sprite => sprite && sprite.texture)
         .sort((a, b) => b.distance - a.distance);
 
       // Use the same camera basis as the CSS world and the constellation.
@@ -446,7 +456,7 @@
 
     function sync() {
       const now = performance.now();
-      if (active && !document.hidden && !reduced.matches) {
+      if (active && !pageAway && !document.hidden && !reduced.matches) {
         if (since === null) since = now;
         for (const {video, file} of animated) {
           if (!video.hasAttribute("src")) video.src = "media/drift/" + file;
@@ -471,6 +481,15 @@
     }
     window.addEventListener("resize", () => { dirty = true; schedule(); });
     document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pagehide", () => {
+      pageAway = true;
+      sync();
+    });
+    window.addEventListener("pageshow", () => {
+      pageAway = false;
+      lastDraw = -Infinity;
+      sync();
+    });
     reduced.addEventListener("change", sync);
     canvas.addEventListener("webglcontextlost", event => {
       event.preventDefault();

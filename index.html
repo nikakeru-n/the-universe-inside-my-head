@@ -272,7 +272,11 @@ body.is-grid .stage .clock-north,
 
 .stage.is-on .world .box-inner {
   animation: card-float 12s ease-in-out infinite;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
+.world > .box.is-behind-view { visibility: hidden; }
+.stage.is-suspended .world .box-inner { animation-play-state: paused; }
 @keyframes card-float {
   0%, 100% { transform: translate(-50%, -50%) translate3d(-14px, 1px, 3px) rotateZ(-1.3deg); }
   25% { transform: translate(-50%, -50%) translate3d(2px, -18px, 11px) rotateZ(0.7deg); }
@@ -1327,7 +1331,7 @@ body.is-grid .grid-view .box-inner {
   <!-- スマホ用: 端末の動きで360°見渡すモードの切り替え（右下） -->
   <button id="gyroBtn" class="gyro-btn" type="button" aria-label="端末の動きで見渡す" aria-pressed="false">360°</button>
 
-<script src="drift.js?v=15"></script>
+<script src="drift.js?v=16"></script>
 <script src="sky-timezones.js?v=2"></script>
 <script src="capricornus.js?v=11"></script>
 <script>
@@ -1350,6 +1354,27 @@ document.addEventListener("DOMContentLoaded", function () {
     ? window.createCapricornus(document.getElementById("capricornus"), PERSPECTIVE)
     : function () {};
   var RADIUS = 850;      // BOXドームの半径
+  // Use one original node per destination; never take cards from page-turn clones.
+  var seenDestinations = new Set();
+  var sceneCards = Array.from(world.children).filter(function (box) {
+    if (!box.classList.contains("box")) return false;
+    var link = box.querySelector(".box-inner");
+    if (!link) return false;
+    var destination = new URL(link.href);
+    destination.hash = "";
+    destination.pathname = destination.pathname.replace(/\/+$/, "") || "/";
+    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "igsh"].forEach(function (key) {
+      destination.searchParams.delete(key);
+    });
+    destination.searchParams.sort();
+    var key = destination.href;
+    if (seenDestinations.has(key)) {
+      box.remove();
+      return false;
+    }
+    seenDestinations.add(key);
+    return true;
+  });
 
   /* ===== ON / OFF =====
      閲覧者はずっと太陽の真上（高さ900px）に立っている。
@@ -1395,6 +1420,7 @@ document.addEventListener("DOMContentLoaded", function () {
   /* ===== ホイッスル：整列（グリッド）⇔ ドーム ===== */
   var isGrid = false;
   var boxAnimating = false;
+  var completeCardFlight = null;
 
   /* ===== ページ分割（スマホ6件・PC8件）＋本めくり ===== */
   var phonePages = window.matchMedia("(max-width: 767px), (max-height: 600px) and (pointer: coarse)");
@@ -1413,7 +1439,6 @@ document.addEventListener("DOMContentLoaded", function () {
   var currentPage = 0;
   var pageFlipping = false;
   var finishPageFlip = null;
-  var domeOrderBoxes = null; // ドームでの並び順（戻すときに復元する）
 
   function cardTitle(box) {
     if (box.dataset.tocLabel) return box.dataset.tocLabel;
@@ -1532,8 +1557,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function buildPages(preserve) {
     var previous = preserve && pageEls[currentPage] ? pageEls[currentPage].querySelector(".box") : null;
-    var all = preserve ? domeOrderBoxes.slice() : Array.prototype.slice.call(world.querySelectorAll(".box"));
-    if (!preserve) domeOrderBoxes = all.slice();
+    var all = sceneCards;
     pageSize = phonePages.matches ? 6 : 8;
 
     // 目次と同じ分類順で整列。ドームに戻るときは元の順番を保つ。
@@ -1825,10 +1849,7 @@ document.addEventListener("DOMContentLoaded", function () {
     isGrid = false;
     whistleBtn.setAttribute("aria-pressed", "false");
     // ドームでの元の並び順で戻す（追加順を保持）
-    var order = domeOrderBoxes ||
-      Array.prototype.slice.call(gridView.querySelectorAll(".box"));
-    for (var i = 0; i < order.length; i++) world.appendChild(order[i]);
-    domeOrderBoxes = null;
+    sceneCards.forEach(function (card) { world.appendChild(card); });
     document.body.classList.remove("is-grid");
     if (stage.classList.contains("is-on")) panorama.setActive(true);
     layout(); // ドーム上に並べ直す
@@ -1839,23 +1860,40 @@ document.addEventListener("DOMContentLoaded", function () {
     if (boxAnimating) return;
     boxAnimating = true;
 
-    var src = toGrid ? world : gridView;
-    var boxes = Array.prototype.slice.call(src.querySelectorAll(".box"));
+    var boxes = sceneCards;
     var inners = boxes.map(function (b) { return b.querySelector(".box-inner"); });
-    var first = inners.map(function (el) { return el.getBoundingClientRect(); });
+    var first = inners.map(function (el, i) {
+      if (toGrid && boxes[i].classList.contains("is-behind-view")) return null;
+      var rect = el.getBoundingClientRect();
+      // Near the projection plane Safari can report very large rectangles.
+      if (!rect.width || !rect.height || rect.width > innerWidth * 2 ||
+          rect.height > innerHeight * 2 || rect.right < 0 || rect.bottom < 0 ||
+          rect.left > innerWidth || rect.top > innerHeight) return null;
+      return rect;
+    });
 
     // DOMを移し替え（整列⇔ドーム）。移動後の最終位置を測る
     if (toGrid) enterGrid(); else exitGrid();
     var last = inners.map(function (el) { return el.getBoundingClientRect(); });
+    var flights = [];
+    inners.forEach(function (el, i) {
+      if (first[i] && last[i].width && last[i].height) flights.push({
+        el: el, box: boxes[i], first: first[i], last: last[i]
+      });
+    });
+    if (!flights.length) {
+      boxAnimating = false;
+      syncPageSize();
+      return;
+    }
 
     /* カードを3D空間の外の無変形レイヤーへ移し、最終位置に置いて
        transform で「移動前の位置・大きさ」から戻す。
        ・transform のみのアニメ → 再レイアウトなし（GPU合成だけ）
        ・3D変形された祖先の外 → 遠近投影で巨大レイヤーが生成されない
        （どちらもスマホでのタブクラッシュ対策） */
-    inners.forEach(function (el, i) {
-      var f = first[i];
-      var l = last[i];
+    flights.forEach(function (flight) {
+      var el = flight.el, f = flight.first, l = flight.last;
       flipLayer.appendChild(el);
       el.classList.add("is-flying");
       el.style.transition = "none";
@@ -1882,9 +1920,10 @@ document.addEventListener("DOMContentLoaded", function () {
       : "cubic-bezier(.25,.6,.2,1)";
     var stagger = toGrid ? 30 : 60;
 
-    var n = inners.length;
+    var n = flights.length;
     var maxDelay = 0;
-    inners.forEach(function (el, i) {
+    flights.forEach(function (flight, i) {
+      var el = flight.el;
       // 整列時は先頭から、散開時は末尾から動き出すと自然
       var order = toGrid ? i : (n - 1 - i);
       var delay = order * stagger;
@@ -1894,8 +1933,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     var totalMs = dur + maxDelay + 80;
-    setTimeout(function () {
-      inners.forEach(function (el, i) {
+    var finishFlights = function () {
+      clearTimeout(flightTimer);
+      completeCardFlight = null;
+      flights.forEach(function (flight) {
+        var el = flight.el;
         el.classList.remove("is-flying");
         el.style.transition = "";
         el.style.position = "";
@@ -1908,12 +1950,14 @@ document.addEventListener("DOMContentLoaded", function () {
         el.style.transformOrigin = "";
         el.style.animation = "";
         el.style.willChange = "";
-        boxes[i].appendChild(el); // 元のBOXへ戻す
+        flight.box.appendChild(el); // 元のBOXへ戻す
       });
       if (!toGrid) layout(); // 浮遊アニメの時差などを復元
       boxAnimating = false;
       syncPageSize();
-    }, totalMs);
+    };
+    var flightTimer = setTimeout(finishFlights, totalMs);
+    completeCardFlight = finishFlights;
   }
 
   /* グリッド→ドームのシーン転換：
@@ -2132,7 +2176,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function onDeviceOrientation(e) {
-    if (!gyroActive || !Number.isFinite(e.alpha) ||
+    if (sceneSuspended || !gyroActive || !Number.isFinite(e.alpha) ||
         !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
     var absolute = e.absolute === true || e.type === "deviceorientationabsolute";
     var t = performance.now();
@@ -2154,7 +2198,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function queueGyroView() {
-    if (!gyroActive || gyroFrame !== null) return;
+    if (sceneSuspended || !gyroActive || gyroFrame !== null) return;
     gyroFrame = requestAnimationFrame(function () {
       gyroFrame = null;
       renderGyroView();
@@ -2245,35 +2289,54 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  /* ===== ドーム配置 =====
-     黄金角で一周に分散し、目線の上下にもカードをばらまく。
-     BOXを増減しても layout() が自動で並び直す。 */
-  var GOLDEN_ANGLE = 137.508;
-  var firstBoxElev = 25; // 最初のBOXの仰角。layout() が実際の値で更新する
+  /* ===== ドーム配置：三段を交互に割り当て、段ごとの方位もずらす ===== */
+  var firstBoxElev = 9;
+  var cardSlots = [];
+  var bands = [9, -35, 41], phases = [0, 28, 43];
+  var sceneSuspended = document.hidden;
 
   function layout() {
-    var boxes = world.querySelectorAll(".box");
-    var n = boxes.length;
-    for (var i = 0; i < n; i++) {
-      // Keep the opening card near eye level, with the next cards still
-      // separated in azimuth. Lower cards stop well above the clock floor.
-      var elevationSlot = (i + Math.floor(n / 2)) % n;
-      var elev = n === 1 ? 14 : -23 + 67 * elevationSlot / (n - 1);
-      var azim = i * GOLDEN_ANGLE;
-      if (i === 0) firstBoxElev = elev;
-      boxes[i].style.transform =
+    cardSlots = sceneCards.map(function (box, i) {
+      var band = i % bands.length;
+      var step = Math.floor(i / bands.length);
+      var count = Math.ceil((sceneCards.length - band) / bands.length);
+      var azim = phases[band] + step * 360 / count;
+      var elev = bands[band] + (i === 0 ? 0 : ((step * 7 + band * 3) % 11) - 5);
+      box.style.transform =
         "rotateY(var(--card-orbit, 0deg)) rotateY(" + azim + "deg)" +
         " rotateX(" + (-elev) + "deg)" +
         " translateZ(" + (-RADIUS) + "px)";
-      var inner = boxes[i].querySelector(".box-inner");
+      var inner = box.querySelector(".box-inner");
       if (inner) {
         inner.style.animationDuration = (10 + (i % 5) * 1.7) + "s";
         inner.style.animationDelay = -(i * 2.13) + "s";
       }
-    }
+      var latitude = elev * GYRO_RAD;
+      return { box: box, azimuth: azim * GYRO_RAD,
+        sinElevation: Math.sin(latitude), cosElevation: Math.cos(latitude), behind: null };
+    });
+    syncCardVisibility();
   }
 
-  new MutationObserver(layout).observe(world, { childList: true });
+  function syncCardVisibility() {
+    if (isGrid) return;
+    var p = pitch * GYRO_RAD, y = yaw * GYRO_RAD;
+    var m = gyroView;
+    var fx = m ? -m[6] : Math.cos(p) * Math.sin(y);
+    var fy = m ? -m[7] : -Math.sin(p);
+    var fz = m ? -m[8] : -Math.cos(p) * Math.cos(y);
+    var orbit = (cardOrbit || 0) * GYRO_RAD;
+    cardSlots.forEach(function (slot) {
+      var a = slot.azimuth + orbit;
+      var facing = -slot.cosElevation * (fx * Math.sin(a) + fz * Math.cos(a))
+        - fy * slot.sinElevation;
+      var behind = facing < 0.04;
+      if (behind !== slot.behind) {
+        slot.behind = behind;
+        slot.box.classList.toggle("is-behind-view", behind);
+      }
+    });
+  }
 
   /* ===== 視点操作（立ち位置固定・首＝眼球の回転のみ） ===== */
   var yaw = 0;      // 左右 360度
@@ -2282,6 +2345,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function updateView() {
     panorama.setView(pitch, yaw, gyroView);
     setConstellationView(pitch, yaw, gyroView);
+    syncCardVisibility();
     if (gyroView) {
       var m = gyroView;
       world.style.transform = "translateZ(" + PERSPECTIVE + "px) matrix3d(" +
@@ -2323,6 +2387,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   /* ドラッグで見渡す（ONの導入が終わってから有効） */
   var isDragging = false;
+  var dragPointerId = null;
   var lastX = 0;
   var lastY = 0;
   var dragDist = 0; // ドラッグ移動量。大きいときはリンクのクリックを無効化
@@ -2331,8 +2396,9 @@ document.addEventListener("DOMContentLoaded", function () {
     dragDist = 0;
     markCardInteraction();
     if (!stage.classList.contains("is-live")) return;
-    if (gyroActive) return; // 端末の動きで見渡し中はドラッグと競合させない
+    if (sceneSuspended || gyroActive || e.isPrimary === false || e.button !== 0) return;
     isDragging = true;
+    dragPointerId = e.pointerId;
     lastX = e.clientX;
     lastY = e.clientY;
     stage.classList.add("is-dragging");
@@ -2340,7 +2406,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   stage.addEventListener("pointermove", function (e) {
-    if (!isDragging) return;
+    if (!isDragging || e.pointerId !== dragPointerId || sceneSuspended) return;
+    if (e.pointerType === "mouse" && e.buttons === 0) { endDrag(e); return; }
     markCardInteraction();
     var dx = e.clientX - lastX;
     var dy = e.clientY - lastY;
@@ -2361,12 +2428,53 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }, true);
 
-  function endDrag() {
-    if (!isDragging) return;
-    markCardInteraction();
+  function endDrag(e) {
+    if (e && e.pointerId !== dragPointerId) return;
+    if (isDragging) markCardInteraction();
     isDragging = false;
+    dragPointerId = null;
     stage.classList.remove("is-dragging");
   }
+
+  function resetSceneInput() {
+    endDrag();
+    dragDist = 0;
+    swipeStartX = null;
+  }
+
+  function suspendScene() {
+    sceneSuspended = true;
+    stage.classList.add("is-suspended");
+    resetSceneInput();
+    if (completeCardFlight) completeCardFlight();
+    if (clockFrame !== null) cancelAnimationFrame(clockFrame);
+    clockFrame = null;
+    lastFrame = null;
+    if (gyroFrame !== null) cancelAnimationFrame(gyroFrame);
+    gyroFrame = null;
+  }
+
+  function resumeScene() {
+    if (document.hidden || !sceneSuspended) return;
+    sceneSuspended = false;
+    stage.classList.remove("is-suspended");
+    resetSceneInput();
+    lastFrame = null;
+    cardOrbitRamp = 0;
+    markCardInteraction();
+    updateView();
+    queueGyroView();
+    if (clockFrame === null) clockFrame = requestAnimationFrame(clockLoop);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) suspendScene();
+    else resumeScene();
+  });
+  window.addEventListener("pagehide", suspendScene);
+  window.addEventListener("pageshow", resumeScene);
+  window.addEventListener("blur", resetSceneInput);
+  window.addEventListener("focus", resumeScene);
 
   /* キャプチャしないぶん、画面外で指を離した場合も確実に終了させる */
   window.addEventListener("pointerup", endDrag);
@@ -2408,6 +2516,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var CARD_IDLE_DELAY = 3000;
   var cardLastInteraction = performance.now();
   var lastFrame = null;
+  var clockFrame = null;
+  var lastClockPaint = -Infinity;
   var reduceOrbitMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function markCardInteraction() {
@@ -2415,7 +2525,12 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function clockLoop(t) {
-    if (!boxAnimating) updateClock();
+    clockFrame = null;
+    if (sceneSuspended || document.hidden) return;
+    if (!boxAnimating && t - lastClockPaint >= 32) {
+      updateClock();
+      lastClockPaint = t;
+    }
     var dt = lastFrame === null ? 0 : Math.min(0.1, (t - lastFrame) / 1000);
     lastFrame = t;
     var orbitAvailable = stage.classList.contains("is-live") && !isGrid && !boxAnimating &&
@@ -2426,13 +2541,14 @@ document.addEventListener("DOMContentLoaded", function () {
       if (cardOrbitRamp > 0.001) {
         cardOrbit = (cardOrbit + CARD_ORBIT_SPEED * cardOrbitRamp * dt) % 360;
         world.style.setProperty("--card-orbit", cardOrbit.toFixed(5) + "deg");
+        syncCardVisibility();
       }
     } else {
       cardOrbitRamp = 0;
     }
-    requestAnimationFrame(clockLoop);
+    clockFrame = requestAnimationFrame(clockLoop);
   }
-  requestAnimationFrame(clockLoop);
+  if (!sceneSuspended) clockFrame = requestAnimationFrame(clockLoop);
 
   /* 動作確認用（コンソールから視点を動かせる） */
   window.__setView = function (p, y) {
