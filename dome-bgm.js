@@ -6,9 +6,9 @@
   var ctx, buffer, load, bus, source, stopTimer;
   var startedAt = 0, position = 0, pageAway = false, want = false;
   var files = ["glass-atrium.flac", "glass-atrium.mp3"];
-  function dome() {
-    return !pageAway && !document.hidden && stage.classList.contains("is-on")
-      && !document.body.classList.contains("is-grid");
+  // Grid (and its page turns) is still part of the same ON session.
+  function shouldPlay() {
+    return !pageAway && !document.hidden && stage.classList.contains("is-on");
   }
   function ramp(level, duration) {
     var t = ctx.currentTime;
@@ -18,7 +18,7 @@
     gain.linearRampToValueAtTime(level, t + duration);
   }
   function start() {
-    if (!want || !dome() || !buffer || !ctx || ctx.state !== "running") return;
+    if (!want || !shouldPlay() || !buffer || !ctx || ctx.state !== "running") return;
     clearTimeout(stopTimer);
     if (!source) {
       source = ctx.createBufferSource();
@@ -75,7 +75,7 @@
     } catch (_) {}
   }
   function sync(immediate) {
-    var next = dome();
+    var next = shouldPlay();
     if (!immediate && want === next) return;
     want = next;
     if (want) {
@@ -92,7 +92,7 @@
   }
   // Unlock inside the same gesture that opens the dome, before its class changes.
   function gesture(e) {
-    if (e.target && e.target.closest && e.target.closest("#sunToggle") || dome()) {
+    if (e.target && e.target.closest && e.target.closest("#sunToggle") || shouldPlay()) {
       if (!ctx || ctx.state !== "running" || !buffer) awaken();
     }
   }
@@ -100,7 +100,6 @@
   document.addEventListener("pointerup", gesture, true);
   var observer = new MutationObserver(function () { sync(false); });
   observer.observe(stage, {attributes: true, attributeFilter: ["class"]});
-  observer.observe(document.body, {attributes: true, attributeFilter: ["class"]});
   document.addEventListener("visibilitychange", function () { sync(document.hidden); });
   window.addEventListener("pagehide", function () { pageAway = true; sync(true); });
   window.addEventListener("pageshow", function () { pageAway = false; sync(false); });
