@@ -32,7 +32,7 @@
       startedAt = ctx.currentTime;
       source.start(startedAt, position);
     }
-    ramp(1, .48);
+    ramp(7.943282347, .48); // +18 dB: keep the quiet master and match the softer cues.
   }
   function stop() {
     clearTimeout(stopTimer);
