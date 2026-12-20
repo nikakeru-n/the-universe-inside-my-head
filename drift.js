@@ -52,8 +52,8 @@
     { file: "sketch-2635.webp", bearing: 166, latitude: -12, direction: -1, phase: 2.91,
       depth: 6.7, height: 7.0, aspect: 1.323529412, bendTime: 3.95,
       corner: -1, back: [241 / 255, 231 / 255, 210 / 255] },
-    { file: "sketch-2729.webp", bearing: 19, latitude: -13, depth: 6.8,
-      height: 8.1, aspect: 1.3567318757192175, yawTurn: true, back: [0.969, 0.969, 0.965] }
+    { file: "sketch-2729.webp", bearing: 3.5, latitude: -13, depth: 6.8,
+      height: 7.1, aspect: 1.3567318757192175, yawTurn: true, back: [0.969, 0.969, 0.965] }
   ];
 
   // Superimpose the first floating-sketches GIF's two distinct flight
@@ -91,22 +91,27 @@
     return 0.018 + 0.973 * (elapsed / paper.bendTime);
   }
 
-  function cornerPivotState(paper, seconds) {
+  function cornerPivotState(paper, seconds, openingLat) {
     // Match the preview's eight-second drift and sixteen-second turn clock.
     const t = seconds * Math.PI / 4;
     const dx = 88 * Math.sin(t - .45) + 12 * Math.sin(2 * t + .3);
     const dy = -54 * Math.sin(t + .37) + 14 * Math.cos(2 * t - .3);
     const scale = 111 + 17 * Math.sin(t - .15) + 5 * Math.cos(2 * t - 1.1);
-    return { paper, lo: (paper.bearing + .85 * seconds + .085 * dx) * DEG,
-      la: (paper.latitude - .10 * dy) * DEG, distance: paper.depth * 111 / scale,
+    // Start below the first card, inside the narrow phone viewport.
+    // After the first turn, ease into the wide, free-floating route.
+    const release = ease(13, 22, seconds);
+    const departure = .85 * Math.max(0, seconds - 13) * release;
+    const latitude = openingLat + release * (paper.latitude - openingLat);
+    return { paper, lo: (paper.bearing + departure + (.023 + .062 * release) * dx) * DEG,
+      la: (latitude - (.034 + .066 * release) * dy) * DEG, distance: paper.depth * 111 / scale,
       aspect: paper.aspect, halfHeight: Math.tan(.5 * paper.height * DEG) * paper.depth,
       tilt: -.17 + .26 * Math.sin(t + .25) + .09 * Math.sin(2*t - .3),
       bendPitch: .10 + .51 * Math.sin(t - .7) - .12 * Math.cos(2*t),
       bendYaw: .19 + .63 * Math.sin(t + .50) + .11 * Math.cos(2*t + .8),
       swivel: -2 * Math.PI * ease(9.15, 12.20, seconds % 16), driftTime: t, progress: 0 };
   }
-  const paperState = (paper, seconds) => {
-    if (paper.yawTurn) return cornerPivotState(paper, seconds);
+  const paperState = (paper, seconds, openingLat) => {
+    if (paper.yawTurn) return cornerPivotState(paper, seconds, openingLat);
     const p = paper.phase;
     const first = paper.corner > 0;
     const t = seconds * (first ? 1.17 : 1.31) * DEG;
@@ -379,7 +384,7 @@
     }
 
     function drawPaper(a, ca, sa, cl, sl, cr, sr, m, sx, syScreen) {
-      const h = a.halfHeight, hw = h * a.aspect, d = Math.SQRT1_2 * a.paper.corner;
+      const h = a.halfHeight, hw = h * a.aspect, d = Math.SQRT1_2 * (a.paper.corner || 0);
       const extent = 2 * Math.SQRT1_2 * (hw + h);
       paperProfile(a.progress, extent, curve, along, depth);
       const interp = (arr, q) => {
@@ -473,9 +478,10 @@
       const warmX = clipLimit(halfX, 15), warmY = clipLimit(halfY, 15);
       const keepX = clipLimit(halfX, 25), keepY = clipLimit(halfY, 25);
 
+      const openingLat = 9 - Math.atan(.36 * height / perspective) / DEG;
       const sorted = objects.filter(sprite => sprite.texture || sprite.video)
         .map(sprite => {
-          const pose = sprite.paper ? paperState(sprite.paper, seconds) : state(sprite.config, seconds);
+          const pose = sprite.paper ? paperState(sprite.paper, seconds, openingLat) : state(sprite.config, seconds);
           if (sprite.video && !reduced.matches) {
             updateClip(sprite, pose, m, warmX, warmY, keepX, keepY, t);
           }
