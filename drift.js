@@ -23,6 +23,8 @@
 
   // Two independent loops on separate routes, with opposite directions.
   const videoMotion = [
+    { file: "capricorn-projection.mp4", integralFrame: true,
+      config: ["capricorn-projection.webp", -17, 6, 20.5, 6.6, 1.85, -1, 8, 820 / 352] },
     { file: "headphones-duo-waking.mp4",
       config: ["headphones-duo-actions.webp", 19, -27, 19, 6.3, 3.05, 1, 12, 1] },
     { file: "headphones-duo-making.mp4",
@@ -264,7 +266,7 @@
     const sprites = motion.map(config => ({ config, image: new Image(), texture: null }));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sheets = papers.map(paper => ({ paper, image: new Image(), texture: null }));
-    const animated = videoMotion.map(({file, config}) => {
+    const animated = videoMotion.map(({file, config, integralFrame}) => {
       const video = document.createElement("video");
       video.className = "panorama-source";
       video.setAttribute("aria-hidden", "true");
@@ -273,7 +275,7 @@
       video.tabIndex = -1;
       video.playsInline = video.muted = video.defaultMuted = video.loop = true;
       video.preload = "none";
-      return { config, image: new Image(), texture: null, file, video, videoTexture: null, videoTime: -1,
+      return { config, image: new Image(), texture: null, file, video, integralFrame, videoTexture: null, videoTime: -1,
         videoWanted: false, playPending: false, retryAt: 0 };
     });
     const objects = [...sprites, ...sheets, ...animated];
@@ -444,7 +446,7 @@
             updateClip(sprite, pose, m, warmX, warmY, keepX, keepY, t);
           }
           const packed = !reduced.matches && Boolean(sprite.videoTexture);
-          return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video), ...pose };
+          return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video && !sprite.integralFrame), ...pose };
         }).filter(sprite => sprite && sprite.texture)
         .sort((a, b) => b.distance - a.distance);
 
