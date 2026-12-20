@@ -44,14 +44,16 @@
     return { lo, la, distance, halfHeight, tilt, aspect };
   };
 
-  // The two sheets have independent courses and fold clocks.
+  // The sheets have independent courses and turn clocks.
   const papers = [
     { file: "sketch-2636.webp", bearing: -7, latitude: 31, direction: 1, phase: 0.05,
       depth: 6.9, height: 7.4, aspect: 1.40625, bendTime: 3.45,
       corner: 1, back: [225 / 255, 218 / 255, 201 / 255] },
     { file: "sketch-2635.webp", bearing: 166, latitude: -12, direction: -1, phase: 2.91,
       depth: 6.7, height: 7.0, aspect: 1.323529412, bendTime: 3.95,
-      corner: -1, back: [241 / 255, 231 / 255, 210 / 255] }
+      corner: -1, back: [241 / 255, 231 / 255, 210 / 255] },
+    { file: "sketch-2729.webp", bearing: 19, latitude: -13, depth: 6.8,
+      height: 8.1, aspect: 1.3567318757192175, yawTurn: true, back: [0.969, 0.969, 0.965] }
   ];
 
   // Superimpose the first floating-sketches GIF's two distinct flight
@@ -89,7 +91,22 @@
     return 0.018 + 0.973 * (elapsed / paper.bendTime);
   }
 
+  function cornerPivotState(paper, seconds) {
+    // Match the preview's eight-second drift and sixteen-second turn clock.
+    const t = seconds * Math.PI / 4;
+    const dx = 88 * Math.sin(t - .45) + 12 * Math.sin(2 * t + .3);
+    const dy = -54 * Math.sin(t + .37) + 14 * Math.cos(2 * t - .3);
+    const scale = 111 + 17 * Math.sin(t - .15) + 5 * Math.cos(2 * t - 1.1);
+    return { paper, lo: (paper.bearing + .85 * seconds + .085 * dx) * DEG,
+      la: (paper.latitude - .10 * dy) * DEG, distance: paper.depth * 111 / scale,
+      aspect: paper.aspect, halfHeight: Math.tan(.5 * paper.height * DEG) * paper.depth,
+      tilt: -.17 + .26 * Math.sin(t + .25) + .09 * Math.sin(2*t - .3),
+      bendPitch: .10 + .51 * Math.sin(t - .7) - .12 * Math.cos(2*t),
+      bendYaw: .19 + .63 * Math.sin(t + .50) + .11 * Math.cos(2*t + .8),
+      swivel: -2 * Math.PI * ease(9.15, 12.20, seconds % 16), driftTime: t, progress: 0 };
+  }
   const paperState = (paper, seconds) => {
+    if (paper.yawTurn) return cornerPivotState(paper, seconds);
     const p = paper.phase;
     const first = paper.corner > 0;
     const t = seconds * (first ? 1.17 : 1.31) * DEG;
@@ -374,6 +391,9 @@
       const anchorX = interp(along, anchor), anchorZ = interp(depth, anchor);
       const pitchC = Math.cos(a.bendPitch), pitchS = Math.sin(a.bendPitch);
       const yawC = Math.cos(a.bendYaw), yawS = Math.sin(a.bendYaw);
+      const pivoted = a.paper.yawTurn;
+      const spinC = Math.cos(a.swivel || 0), spinS = Math.sin(a.swivel || 0);
+      let pivotH = 0, pivotD = 0;
       for (let j = 0, k = 0; j < PAPER_ROWS; j++) {
         const v = j / (PAPER_ROWS - 1), y0 = (2 * v - 1) * h;
         for (let i = 0; i < PAPER_COLS; i++, k += 7) {
@@ -381,11 +401,25 @@
           const q = 0.5 + d * (x0 - y0) / extent;
           const phi = interp(curve, q);
           const shift = interp(along, q) - anchorX;
-          const x = x0 + d * shift, y = y0 - d * shift, z = interp(depth, q) - anchorZ;
+          let x = x0 + d * shift, y = y0 - d * shift, z = interp(depth, q) - anchorZ;
+          if (pivoted) {
+            const t = a.driftTime, dx = 2*u - 1, dy = 2*v - 1, diag = .58*dx - .81*dy;
+            const flex = 1 - .024 * Math.cos(t) * diag**2;
+            x = x0 * flex; y = y0 * flex;
+            z = hw * (.20 * Math.sin(t-1.05) * diag**2 + .077 * Math.sin(2.4*diag - t) + .032*dx*dy*Math.cos(t+.65));
+          }
           const localY = y * pitchC - z * pitchS, zPitch = y * pitchS + z * pitchC;
           const localX = x * yawC + zPitch * yawS;
-          const distance = a.distance - x * yawS + zPitch * yawC;
-          const horizontal = localX * cr + localY * sr;
+          let distance = a.distance - x * yawS + zPitch * yawC;
+          let horizontal = localX * cr + localY * sr;
+          if (pivoted) {
+            // Top-left UV is the origin of the turn. Its position and each
+            // vertex's vertical coordinate stay fixed through the yaw.
+            if (i === 0 && j === 0) { pivotH = horizontal; pivotD = distance; }
+            const dx = horizontal - pivotH, dz = distance - pivotD;
+            horizontal = pivotH + spinC * dx + spinS * dz;
+            distance = pivotD - spinS * dx + spinC * dz;
+          }
           const vertical = localX * sr - localY * cr;
           const xW = distance * cl * sa + horizontal * ca - vertical * sl * sa;
           const yW = -distance * sl - vertical * cl;
