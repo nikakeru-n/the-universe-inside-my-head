@@ -23,8 +23,8 @@
 
   // Two independent loops on separate routes, with opposite directions.
   const videoMotion = [
-    { file: "capricorn-projection.mp4", integralFrame: true,
-      config: ["capricorn-projection.webp", -17, 6, 20.5, 6.6, 1.85, -1, 8, 820 / 352] },
+    { file: "capricorn-pedal.mp4", integralFrame: true,
+      config: ["capricorn-pedal.webp", 0.5, -8, 20.5, 6.6, 1.85, -1, 4, 640 / 332] },
     { file: "headphones-duo-waking.mp4",
       config: ["headphones-duo-actions.webp", 19, -27, 19, 6.3, 3.05, 1, 12, 1] },
     { file: "headphones-duo-making.mp4",
