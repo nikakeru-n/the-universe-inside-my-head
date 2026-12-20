@@ -273,7 +273,8 @@
       video.tabIndex = -1;
       video.playsInline = video.muted = video.defaultMuted = video.loop = true;
       video.preload = "none";
-      return { config, image: new Image(), texture: null, file, video, videoTexture: null, videoTime: -1 };
+      return { config, image: new Image(), texture: null, file, video, videoTexture: null, videoTime: -1,
+        videoWanted: false, playPending: false, retryAt: 0 };
     });
     const objects = [...sprites, ...sheets, ...animated];
     const quad = new Float32Array(28);
@@ -303,6 +304,40 @@
       if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D);
       dirty = true;
       schedule();
+    }
+
+    // Playback is separate from the frame's orbital position. Warm it outside the
+    // projected viewport; a wider stop margin keeps panning from toggling it repeatedly.
+    function pauseClip(sprite) {
+      sprite.videoWanted = false;
+      sprite.retryAt = 0;
+      if (!sprite.video.paused || sprite.playPending) sprite.video.pause();
+    }
+
+    function updateClip(sprite, pose, m, warmX, warmY, keepX, keepY, t) {
+      const cosLat = Math.cos(pose.la);
+      const x = cosLat * Math.sin(pose.lo), y = -Math.sin(pose.la), z = -cosLat * Math.cos(pose.lo);
+      const forward = -(m[6] * x + m[7] * y + m[8] * z);
+      const side = m[0] * x + m[1] * y + m[2] * z;
+      const up = m[3] * x + m[4] * y + m[5] * z;
+      const wide = sprite.videoWanted;
+      if (forward <= 0 || Math.abs(side) > forward * (wide ? keepX : warmX) ||
+          Math.abs(up) > forward * (wide ? keepY : warmY)) {
+        if (wide) pauseClip(sprite);
+        return;
+      }
+      sprite.videoWanted = true;
+      const {video, file} = sprite;
+      if (!video.hasAttribute("src")) video.src = "media/drift/" + file;
+      if (video.paused && !sprite.playPending && t >= sprite.retryAt) {
+        sprite.playPending = true;
+        sprite.retryAt = t + 1000;
+        video.play().catch(() => {}).finally(() => {
+          sprite.playPending = false;
+          if (!sprite.videoWanted && !video.paused) video.pause();
+        });
+      }
+      uploadVideo(sprite);
     }
 
     function uploadVideo(sprite) {
@@ -397,17 +432,16 @@
       const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
       const m = gyroBasis || [cy,0,sy,sp*sy,cp,-sp*cy,-cp*sy,sp,cp*cy];
       const sx = 2 * perspective / width, syScreen = -2 * perspective / height;
+      const halfX = Math.atan(1 / sx), halfY = Math.atan(-1 / syScreen);
+      const clipLimit = (half, margin) => Math.tan(Math.min(89.5 * DEG, half + margin * DEG));
+      const warmX = clipLimit(halfX, 15), warmY = clipLimit(halfY, 15);
+      const keepX = clipLimit(halfX, 25), keepY = clipLimit(halfY, 25);
 
-      const sorted = objects.filter(sprite => sprite.texture || sprite.videoTexture)
+      const sorted = objects.filter(sprite => sprite.texture || sprite.video)
         .map(sprite => {
           const pose = sprite.paper ? paperState(sprite.paper, seconds) : state(sprite.config, seconds);
           if (sprite.video && !reduced.matches) {
-            const cosLat = Math.cos(pose.la);
-            const front = -(m[6] * cosLat * Math.sin(pose.lo) - m[7] * Math.sin(pose.la)
-              - m[8] * cosLat * Math.cos(pose.lo));
-            // Skip uploads when the framed clip is well behind the camera.
-            if (front < -0.3) return null;
-            uploadVideo(sprite);
+            updateClip(sprite, pose, m, warmX, warmY, keepX, keepY, t);
           }
           const packed = !reduced.matches && Boolean(sprite.videoTexture);
           return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video), ...pose };
@@ -458,12 +492,8 @@
       const now = performance.now();
       if (active && !pageAway && !document.hidden && !reduced.matches) {
         if (since === null) since = now;
-        for (const {video, file} of animated) {
-          if (!video.hasAttribute("src")) video.src = "media/drift/" + file;
-          if (video.paused) video.play().catch(() => {});
-        }
       } else {
-        for (const {video} of animated) if (!video.paused) video.pause();
+        for (const sprite of animated) pauseClip(sprite);
         if (since !== null) elapsed += now - since;
         since = null;
         if (frame) cancelAnimationFrame(frame);
@@ -494,6 +524,7 @@
     canvas.addEventListener("webglcontextlost", event => {
       event.preventDefault();
       canvas.classList.remove("is-ready");
+      for (const sprite of animated) pauseClip(sprite);
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
     });
