@@ -97,12 +97,13 @@
     const dx = 88 * Math.sin(t - .45) + 12 * Math.sin(2 * t + .3);
     const dy = -54 * Math.sin(t + .37) + 14 * Math.cos(2 * t - .3);
     const scale = 111 + 17 * Math.sin(t - .15) + 5 * Math.cos(2 * t - 1.1);
-    // Start below the first card, inside the narrow phone viewport.
+    // Start above and to the right of the first card, clear of the aircraft.
     // After the first turn, ease into the wide, free-floating route.
     const release = ease(13, 22, seconds);
     const departure = .85 * Math.max(0, seconds - 13) * release;
     const latitude = openingLat + release * (paper.latitude - openingLat);
-    return { paper, lo: (paper.bearing + departure + (.023 + .062 * release) * dx) * DEG,
+    const bearing = 2.5 + release * (paper.bearing - 2.5);
+    return { paper, lo: (bearing + departure + (.023 + .062 * release) * dx) * DEG,
       la: (latitude - (.034 + .066 * release) * dy) * DEG, distance: paper.depth * 111 / scale,
       aspect: paper.aspect, halfHeight: Math.tan(.5 * paper.height * DEG) * paper.depth,
       tilt: -.17 + .26 * Math.sin(t + .25) + .09 * Math.sin(2*t - .3),
@@ -478,7 +479,7 @@
       const warmX = clipLimit(halfX, 15), warmY = clipLimit(halfY, 15);
       const keepX = clipLimit(halfX, 25), keepY = clipLimit(halfY, 25);
 
-      const openingLat = 9 - Math.atan(.36 * height / perspective) / DEG;
+      const openingLat = 9 + Math.atan(.25 * height / perspective) / DEG;
       const sorted = objects.filter(sprite => sprite.texture || sprite.video)
         .map(sprite => {
           const pose = sprite.paper ? paperState(sprite.paper, seconds, openingLat) : state(sprite.config, seconds);
