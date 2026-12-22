@@ -247,6 +247,22 @@ body.is-grid .stage .clock-north,
   transition-delay: 1.2s;
 }
 
+/* Keep unrelated card layers out of the opening camera move. */
+.stage:not(.is-live) .world > .box {
+  display: none;
+}
+.stage.is-on.opening-card-ready .world > .box.opening-card {
+  display: block;
+  animation: opening-card-fade .65s ease both;
+}
+@keyframes opening-card-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.is-on.opening-card-ready .world > .box.opening-card { animation: none; }
+}
+
 .box-inner {
   position: absolute;
   left: 0;
@@ -1378,30 +1394,46 @@ document.addEventListener("DOMContentLoaded", function () {
     return true;
   });
 
+  if (sceneCards.length) sceneCards[0].classList.add("opening-card");
+
   /* ===== ON / OFF =====
      閲覧者はずっと太陽の真上（高さ900px）に立っている。
      OFF = 首を下げて足元の太陽系を見ている (pitch -90)
      ON  = 首を持ち上げて見上げた状態 (pitch +25) */
   function turnOn() {
+    if (stage.classList.contains("is-on")) return;
+    if (completeCardFlight) completeCardFlight();
+    resetSceneInput();
+    disableGyro();
+    stage.classList.remove("is-live", "opening-card-ready");
+    // Always launch from the same floor view, even after an interrupted OFF.
+    pitch = -90;
+    yaw = 0;
     cardOrbit = cardOrbitRamp = 0;
     world.style.setProperty("--card-orbit", "0deg");
+    updateView();
     markCardInteraction();
     sunToggle.textContent = "ON";
     sunToggle.setAttribute("aria-pressed", "true");
     stage.classList.add("is-on");
     panorama.setActive(true);
     offBtn.classList.add("is-visible");
-    whistleBtn.classList.add("is-visible");
-    gyroBtn.classList.add("is-visible");
     /* 最初のBOX（仰角firstBoxElev・方位0）が画面中央に来る角度まで首を上げる */
     animateView(firstBoxElev, 0, 2400, function () {
+      if (!stage.classList.contains("is-on")) return;
       stage.classList.add("is-live");
+      stage.classList.remove("opening-card-ready");
+      whistleBtn.classList.add("is-visible");
+      gyroBtn.classList.add("is-visible");
       markCardInteraction();
       renderGyroView();
     });
   }
 
   function turnOff() {
+    if (!stage.classList.contains("is-on")) return;
+    if (completeCardFlight) completeCardFlight();
+    if (finishPageFlip) finishPageFlip(false);
     pauseSiteCue("flip");
     if (pageFlipSound) pageFlipSound.stop();
     if (isGrid) exitGrid(true); // 整列中なら無音でドームへ戻す
@@ -1409,7 +1441,7 @@ document.addEventListener("DOMContentLoaded", function () {
     sunToggle.setAttribute("aria-pressed", "false");
     stage.classList.remove("is-on");
     panorama.setActive(false);
-    stage.classList.remove("is-live");
+    stage.classList.remove("is-live", "opening-card-ready");
     offBtn.classList.remove("is-visible");
     whistleBtn.classList.remove("is-visible");
     gyroBtn.classList.remove("is-visible");
@@ -1989,7 +2021,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   whistleBtn.addEventListener("click", function () {
-    if (boxAnimating) return;
+    if (!stage.classList.contains("is-live") || boxAnimating) return;
     if (isGrid) {
       // ページめくりの途中でも、笛を押したら連続めくりを止めて戻れる。
       if (finishPageFlip) finishPageFlip(false);
@@ -2234,7 +2266,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function enableGyro() {
-    if (!stage.classList.contains("is-on") || isGrid) return;
+    if (!stage.classList.contains("is-live") || isGrid) return;
     gyroWanted = true;
 
     function start() {
@@ -2374,6 +2406,10 @@ document.addEventListener("DOMContentLoaded", function () {
     panorama.setView(pitch, yaw, gyroView);
     setConstellationView(pitch, yaw, gyroView);
     syncCardVisibility();
+    // Reveal only the intended first card when the camera is safely facing it.
+    if (stage.classList.contains("is-on") && !stage.classList.contains("is-live")) {
+      stage.classList.toggle("opening-card-ready", pitch >= -12 && Math.abs(yaw) <= 1);
+    }
     if (gyroView) {
       var m = gyroView;
       world.style.transform = "translateZ(" + PERSPECTIVE + "px) matrix3d(" +
@@ -2450,7 +2486,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   /* 視点を回した直後のクリックでリンクが開かないようにする */
   stage.addEventListener("click", function (e) {
-    if (dragDist > 8) {
+    if (dragDist > 8 || (!stage.classList.contains("is-live") && e.target.closest(".box-inner"))) {
       e.preventDefault();
       e.stopPropagation();
     }
