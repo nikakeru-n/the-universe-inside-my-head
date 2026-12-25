@@ -459,7 +459,7 @@ body.is-grid .stage .clock-north,
 
 /* 案内人の入口 */
 .guide-btn{position:fixed;top:24px;right:168px;z-index:30;width:56px;height:56px;border:1px solid #222;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#222;text-decoration:none;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility .3s ease,background .3s ease,color .3s ease;touch-action:manipulation;box-sizing:border-box}
-.guide-silhouette{display:block;width:46px;height:32px;flex:none;background:currentColor;pointer-events:none;-webkit-mask:url("media/drift/capricorn-pedal.webp") center/contain no-repeat;mask:url("media/drift/capricorn-pedal.webp") center/contain no-repeat;mask-mode:alpha}
+.guide-silhouette{display:block;width:28px;height:28px;flex:none;pointer-events:none}
 body.is-grid .guide-btn{opacity:1;visibility:visible;pointer-events:auto}
 .guide-btn:focus-visible{outline:2px solid #555;outline-offset:3px}
 @media(hover:hover){.guide-btn:hover{background:#222;color:#fff}}
@@ -1337,9 +1337,15 @@ body.is-grid .grid-view .box-inner {
   <div id="whiteFade" class="white-fade"></div>
   <div id="tocTurnGlow" class="toc-turn-glow" aria-hidden="true"></div>
 
-  <!-- 山羊の飛行機と苑ノ記のシルエット -->
+  <!-- 苑ノ記のシルクハット：ホイッスルと同じ線画 -->
   <a id="guideBtn" class="guide-btn" href="https://solar-system-guide-draft.solnia-st.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label="苑ノ記（エンノキ）と話す" title="苑ノ記（エンノキ）">
-    <span class="guide-silhouette" aria-hidden="true"></span>
+    <svg class="guide-silhouette" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"
+         fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.2 4.2 Q12 2.9 18.8 4.2 L17.4 15.1 Q12 16.7 6.6 15.1 Z"/>
+      <path d="M6.3 12.1 Q12 13.7 17.7 12.1"/>
+      <path d="M6.6 15.1 Q1.9 14.4 1.9 17.2 Q1.9 20 12 20 Q22.1 20 22.1 17.2 Q22.1 14.4 17.4 15.1"/>
+    </svg>
   </a>
 
   <!-- ホイッスル：BOXを整列⇔ドームに切り替え -->
