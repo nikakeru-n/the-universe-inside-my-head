@@ -447,7 +447,8 @@ body.is-grid .stage .clock-north,
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition-delay: 1.2s;
+  transition-delay: 0s;
+  transition-duration: 0.18s, 0s, 0.3s, 0.3s;
 }
 
 @media (hover: hover) {
@@ -1421,6 +1422,15 @@ document.addEventListener("DOMContentLoaded", function () {
      閲覧者はずっと太陽の真上（高さ900px）に立っている。
      OFF = 首を下げて足元の太陽系を見ている (pitch -90)
      ON  = 首を持ち上げて見上げた状態 (pitch +25) */
+  function completeOpening() {
+    if (!stage.classList.contains("is-on") || stage.classList.contains("is-live")) return;
+    stage.classList.add("is-live");
+    stage.classList.remove("opening-card-ready");
+    gyroBtn.classList.add("is-visible");
+    markCardInteraction();
+    renderGyroView();
+  }
+
   function turnOn() {
     if (stage.classList.contains("is-on")) return;
     if (completeCardFlight) completeCardFlight();
@@ -1439,16 +1449,9 @@ document.addEventListener("DOMContentLoaded", function () {
     stage.classList.add("is-on");
     panorama.setActive(true);
     offBtn.classList.add("is-visible");
+    whistleBtn.classList.add("is-visible");
     /* 最初のBOX（仰角firstBoxElev・方位0）が画面中央に来る角度まで首を上げる */
-    animateView(firstBoxElev, 0, 2400, function () {
-      if (!stage.classList.contains("is-on")) return;
-      stage.classList.add("is-live");
-      stage.classList.remove("opening-card-ready");
-      whistleBtn.classList.add("is-visible");
-      gyroBtn.classList.add("is-visible");
-      markCardInteraction();
-      renderGyroView();
-    });
+    animateView(firstBoxElev, 0, 2400, completeOpening);
   }
 
   function turnOff() {
@@ -2042,7 +2045,17 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   whistleBtn.addEventListener("click", function () {
-    if (!stage.classList.contains("is-live") || boxAnimating) return;
+    if (!stage.classList.contains("is-on") || boxAnimating) return;
+    // The button is usable during the opening camera animation, too.
+    // Settle the view before gathering so only the normal grid transition runs.
+    if (!stage.classList.contains("is-live")) {
+      if (viewAnim) cancelAnimationFrame(viewAnim);
+      viewAnim = null;
+      pitch = firstBoxElev;
+      yaw = 0;
+      updateView();
+      completeOpening();
+    }
     if (isGrid) {
       // ページめくりの途中でも、笛を押したら連続めくりを止めて戻れる。
       if (finishPageFlip) finishPageFlip(false);
