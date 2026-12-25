@@ -173,7 +173,7 @@
 
   window.createSolarPanorama = function (canvas, perspective) {
     const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: true });
-    const inactive = { setView() {}, setActive() {} };
+    const inactive = { setView() {}, setActive() {}, hitGuide() { return false; } };
     if (!gl) return inactive;
 
     let paperFace, backColor, packedVideo, videoFrame;
@@ -308,6 +308,7 @@
     const corners = [[-1, 1], [-1, -1], [1, 1], [1, -1]];
     let active = false, frame = 0, since = null, elapsed = 0;
     let pageAway = false;
+    let guidePolygon = null;
     let pitch = 0, yaw = 0, gyroBasis = null, dirty = true, lastDraw = -Infinity;
 
     function schedule() {
@@ -469,6 +470,7 @@
       if (canvas.height !== bh) canvas.height = bh;
       gl.viewport(0, 0, bw, bh);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      guidePolygon = null;
 
       const seconds = reduced.matches ? 0 : (elapsed + (since === null ? 0 : t - since)) / 1000;
       const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -487,7 +489,7 @@
             updateClip(sprite, pose, m, warmX, warmY, keepX, keepY, t);
           }
           const packed = !reduced.matches && Boolean(sprite.videoTexture);
-          return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video && !sprite.integralFrame), ...pose };
+          return { texture: packed ? sprite.videoTexture : sprite.texture, packed, framed: Boolean(sprite.video && !sprite.integralFrame), guide: sprite.file === "capricorn-pedal.mp4", ...pose };
         }).filter(sprite => sprite && sprite.texture)
         .sort((a, b) => b.distance - a.distance);
 
@@ -519,6 +521,12 @@
           quad[k + 4] = (u + 1) / 2;
           quad[k + 5] = (1 - v) / 2;
           quad[k + 6] = 1;
+        }
+        if (a.guide && [0,1,2,3].every(i => quad[i*7+3] > 0.02)) {
+          guidePolygon = [0,1,3,2].map(i => {
+            const k=i*7, w=quad[k+3];
+            return [(quad[k]/w+1)*.5, (1-quad[k+1]/w)*.5];
+          });
         }
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, quad);
         gl.bindTexture(gl.TEXTURE_2D, a.texture);
@@ -594,7 +602,21 @@
       },
       setActive(value) {
         active = value;
+        if (!active) guidePolygon = null;
         sync();
+      },
+      hitGuide(clientX, clientY) {
+        if (!active || pageAway || document.hidden || gl.isContextLost() || !guidePolygon) return false;
+        const rect=canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        const x=(clientX-rect.left)/rect.width, y=(clientY-rect.top)/rect.height;
+        if (x<0||x>1||y<0||y>1) return false;
+        let inside=false;
+        for (let i=0,j=guidePolygon.length-1;i<guidePolygon.length;j=i++) {
+          const [xi,yi]=guidePolygon[i], [xj,yj]=guidePolygon[j];
+          if ((yi>y)!==(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) inside=!inside;
+        }
+        return inside;
       }
     };
   };
