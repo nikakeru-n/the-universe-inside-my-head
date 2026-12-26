@@ -1369,8 +1369,8 @@ body.is-grid .grid-view .box-inner {
   <button id="gyroBtn" class="gyro-btn" type="button" aria-label="端末の動きで見渡す" aria-pressed="false">360°</button>
 
 <script src="drift.js?v=23"></script>
-<script src="page-flip-sound.js?v=2"></script>
-<script defer src="dome-bgm.js?v=3"></script>
+<script src="page-flip-sound.js?v=3"></script>
+<script defer src="dome-bgm.js?v=4"></script>
 <script src="sky-timezones.js?v=2"></script>
 <script src="capricornus.js?v=11"></script>
 <script>
@@ -1399,6 +1399,8 @@ document.addEventListener("DOMContentLoaded", function () {
       entered = true; clearTimeout(timer);
       guideEntryChime.removeEventListener("ended", finish);
       if (played) try { sessionStorage.setItem("ennoki-entry-chime-at", String(Date.now())); } catch (_) {}
+      // Stop a late/pending cue before the guide gets its own audio session.
+      guideEntryChime.pause();
       window.location.assign(guideBtn.href);
     }
     document.body.classList.add("guide-entering");
@@ -1414,6 +1416,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) return;
     enterGuide(e);
   });
+  window.addEventListener("pagehide", function () { guideEntryChime.pause(); });
   window.addEventListener("pageshow", function(e) {
     if(!e.persisted || !guideEntering) return;
     guideEntering = false;

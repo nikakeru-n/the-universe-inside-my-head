@@ -5,7 +5,7 @@ window.createPageFlipSound = function (url) {
   var Context = window.AudioContext || window.webkitAudioContext;
   var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   var ctx = null, source = null, buffer = null, bytes = null;
-  var loading = false, decoding = false, resuming = null;
+  var loading = false, decoding = false, suspending = null;
 
   function decode(decoder) {
     if (buffer || !bytes || decoding || !decoder) return;
@@ -50,7 +50,7 @@ window.createPageFlipSound = function (url) {
     if (!ctx) return;
     var old = ctx;
     ctx = null;
-    resuming = null;
+    suspending = null;
     try { old.close().catch(function () {}); } catch (e) {}
   }
 
@@ -63,17 +63,16 @@ window.createPageFlipSound = function (url) {
         ctx = new Context();
       }
       decode(ctx);
-      if (ctx.state !== "running" && resuming !== ctx) {
-        var pending = ctx;
-        resuming = pending;
-        var clear = function () { if (resuming === pending) resuming = null; };
-        pending.resume().then(clear, clear);
+      if (ctx.state !== "running" || suspending === ctx) {
+        // A suspended resume request may be waiting for actual touch activation.
+        // Retry on each real gesture rather than relying on that pending request.
+        ctx.resume().catch(function () {});
       }
     } catch (e) {}
   }
 
   function play() {
-    if (!buffer || !ctx || ctx.state !== "running" || document.hidden) return false;
+    if (!buffer || !ctx || ctx.state !== "running" || suspending === ctx || document.hidden) return false;
     stop();
     try {
       var next = ctx.createBufferSource();
@@ -91,11 +90,19 @@ window.createPageFlipSound = function (url) {
 
   preload();
   // A history restoration can preserve the already gesture-authorized context.
-  // Stop the cue while away, but do not close that context on BFCache entry.
-  // warm() still replaces closed/interrupted contexts on the next real gesture.
-  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+  // Stop audio and relinquish the output while away, but keep gesture
+  // authorization across BFCache. warm() resumes only on a real gesture.
+  function releaseOutput() {
+    stop();
+    if (!ctx || ctx.state !== "running" || suspending === ctx) return;
+    var current = ctx;
+    suspending = current;
+    var clear = function () { if (suspending === current) suspending = null; };
+    try { current.suspend().then(clear, clear); } catch (e) { clear(); }
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) releaseOutput(); });
   window.addEventListener("pagehide", function (event) {
-    if (event.persisted) stop();
+    if (event.persisted) releaseOutput();
     else reset();
   });
   return { warm: warm, play: play, stop: stop };
