@@ -1369,7 +1369,7 @@ body.is-grid .grid-view .box-inner {
   <button id="gyroBtn" class="gyro-btn" type="button" aria-label="端末の動きで見渡す" aria-pressed="false">360°</button>
 
 <script src="drift.js?v=23"></script>
-<script src="page-flip-sound.js?v=1"></script>
+<script src="page-flip-sound.js?v=2"></script>
 <script defer src="dome-bgm.js?v=3"></script>
 <script src="sky-timezones.js?v=2"></script>
 <script src="capricornus.js?v=11"></script>
@@ -2125,7 +2125,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   [gridView, tocPanel].forEach(function (target) {
     // Capture so the audio path is awake before a swipe or selection handler runs.
-    ["pointerup", "touchend", "click", "keydown"].forEach(function (type) {
+    ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (type) {
       target.addEventListener(type, primePageFlip, { capture: true, passive: true });
     });
   });
@@ -2149,26 +2149,35 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!document.hidden) makeSiteCue("select");
   }
 
-  function resetSiteAudio() {
+  function resetSiteAudio(keepFlip) {
     var old = cuePlayers;
     cuePlayers = Object.create(null);
     activeContentsCue = null;
     Object.keys(old).forEach(function (name) {
       var clip = old[name];
       clip.pause();
+      if (name === "flip" && keepFlip && !clip.error) {
+        // BFCache keeps the native element too, including its gesture authorization.
+        try { clip.currentTime = 0; } catch (e) {}
+        cuePlayers.flip = clip;
+        return;
+      }
       clip.removeAttribute("src");
       clip.load();
     });
   }
   function refreshSiteAudio() {
-    resetSiteAudio();
-    if (!document.hidden && tocPanel.open) prepareContentsSelection();
+    if (document.hidden) resetSiteAudio(true);
+    else {
+      // Reuse or preload the sample now, never start audio on page restoration.
+      if (!cuePlayers.flip || cuePlayers.flip.error) makeSiteCue("flip");
+      if (tocPanel.open) prepareContentsSelection();
+    }
   }
   document.addEventListener("visibilitychange", refreshSiteAudio);
-  window.addEventListener("pagehide", resetSiteAudio);
-  window.addEventListener("pageshow", function (e) {
-    if (e.persisted) refreshSiteAudio();
-  });
+  window.addEventListener("pagehide", function (e) { resetSiteAudio(e.persisted); });
+  window.addEventListener("pageshow", function () { refreshSiteAudio(); });
+  if (!document.hidden) makeSiteCue("flip");
 
   function playSiteCue(name, onFinished) {
     var finish = onFinished;

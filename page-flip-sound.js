@@ -90,7 +90,13 @@ window.createPageFlipSound = function (url) {
   }
 
   preload();
-  document.addEventListener("visibilitychange", function () { if (document.hidden) reset(); });
-  window.addEventListener("pagehide", reset);
+  // A history restoration can preserve the already gesture-authorized context.
+  // Stop the cue while away, but do not close that context on BFCache entry.
+  // warm() still replaces closed/interrupted contexts on the next real gesture.
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+  window.addEventListener("pagehide", function (event) {
+    if (event.persisted) stop();
+    else reset();
+  });
   return { warm: warm, play: play, stop: stop };
 };
