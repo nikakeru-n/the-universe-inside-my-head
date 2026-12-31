@@ -19,7 +19,7 @@
   ["neko-ink.webp",-87,-67.97,12,6.0,5.42,1,18,2.060070671],
   ["chameleon-ink.webp",115,-65.22,7.2,5.6,0.58,1,10,3.813186813],
   ["red-hat-character.webp",-34,76.08,20,5.8,1.3,-1,17,0.6666666666666666],
-  ["ennoki-aircraft-walnut.webp",17,46,20.5,6.2,3.1,-1,8,1.3333333333333333]
+  ["ennoki-aircraft-walnut-thick.webp",180,-12,20.5,6.2,4.08,1,8,1.3333333333333333]
   ];
 
   // Two independent loops on separate routes, with opposite directions.
