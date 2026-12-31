@@ -317,17 +317,38 @@
         frame = requestAnimationFrame(draw);
       }
     }
+    // Keep the same walnut frame, orbital coordinates and overall texture aspect.
+    // Fit the complete new photograph inside the frame without cropping or
+    // stretching the drawing. Only the old frame's horizontal rails are adjusted.
+    function composeEnnokiArtwork(sprite) {
+      if (!sprite.image.naturalWidth || !sprite.artwork.naturalWidth) return;
+      const surface = document.createElement("canvas");
+      surface.width = 1448;
+      surface.height = 1086;
+      const ctx = surface.getContext("2d", {alpha: true});
+      if (!ctx) return;
+      const frameImage = sprite.image;
+      ctx.drawImage(frameImage, 0, 0, 129, 1086, 0, 0, 152, 1086);
+      ctx.drawImage(frameImage, 129, 0, 1190, 1086, 152, 0, 1144, 1086);
+      ctx.drawImage(frameImage, 1319, 0, 129, 1086, 1296, 0, 152, 1086);
+      // The artwork remains 4:3: 1144 by 858; no trimming of the original margins.
+      ctx.drawImage(sprite.artwork, 152, 113, 1144, 858);
+      sprite.framedArtwork = surface;
+      upload(sprite);
+    }
     function upload(sprite) {
-      if (!sprite.image.naturalWidth || gl.isContextLost()) return;
+      const source = sprite.framedArtwork || sprite.image;
+      const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height;
+      if (!w || !h || gl.isContextLost() || (sprite.artwork && !sprite.framedArtwork && !sprite.artworkFailed)) return;
+      if (sprite.texture) gl.deleteTexture(sprite.texture);
       sprite.texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, sprite.texture);
-      const w = sprite.image.naturalWidth, h = sprite.image.naturalHeight;
       const mipmapped = (w & (w - 1)) === 0 && (h & (h - 1)) === 0;
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmapped ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sprite.image);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D);
       dirty = true;
       schedule();
@@ -558,7 +579,15 @@
     try { setup(); } catch { return inactive; }
     canvas.after(...animated.map(sprite => sprite.video));
     for (const sprite of objects) {
-      sprite.image.onload = () => upload(sprite);
+      if (!sprite.paper && sprite.config[0] === "ennoki-aircraft-walnut-thick.webp") {
+        sprite.artwork = new Image();
+        sprite.image.onload = () => sprite.artworkFailed ? upload(sprite) : composeEnnokiArtwork(sprite);
+        sprite.artwork.onload = () => composeEnnokiArtwork(sprite);
+        sprite.artwork.onerror = () => { sprite.artworkFailed = true; upload(sprite); };
+        sprite.artwork.src = "media/drift/ennoki-aircraft-original-20261231.svg";
+      } else {
+        sprite.image.onload = () => upload(sprite);
+      }
       sprite.image.src = "media/drift/" + (sprite.paper ? sprite.paper.file : sprite.config[0]);
     }
     window.addEventListener("resize", () => { dirty = true; schedule(); });
